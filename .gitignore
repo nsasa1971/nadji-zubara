@@ -19,3 +19,7 @@ Thumbs.db
 
 # Privatni podaci (e-mail adrese ordinacija) — nikad u repo
 private/
+
+# Python: keš prevedenih modula (nastaje pri pokretanju tools/*.py i testova; ne ide u repo)
+__pycache__/
+*.pyc
