@@ -21,6 +21,7 @@ function initClinicPage(){
   bindTabs();
   bindActions(clinic);
   renderContactActionsCard(clinic);
+  if(typeof PF !== 'undefined' && PF.recordView) PF.recordView(clinic.id);   // anonimni pregled (jedan po posetiocu dnevno)
   const statePromise = (typeof PF !== 'undefined' && PF.claimState) ? PF.claimState(clinic.id) : Promise.resolve('none');
   statePromise.then(st => applyClaimState(clinic, st)).catch(() => applyClaimState(clinic, 'none'));
 }

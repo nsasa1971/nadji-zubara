@@ -610,6 +610,83 @@
     box.appendChild(el('div', {class:'camp-actions'}, [save]));
   }
 
+
+  /* ------------------------------------------------- Najposećenije ordinacije (anonimna statistika) */
+  const PROFILE_STATUS = {osnovni:['Osnovni', 'chip-closed'], na_cekanju:['Zahtev na čekanju', 'chip-pending'], profil_plus:['Profil+', 'chip-open'], istekao:['Profil+ istekao', 'chip-pending']};
+  let statsPeriod = 30, statsCity = '', statsOnlyBasic = true, statsLimit = PAGE;
+  function plural(n, one, few, many){
+    const m10 = n % 10, m100 = n % 100;
+    return n + ' ' + (m10 === 1 && m100 !== 11 ? one : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many));
+  }
+  function statsMessage(it){
+    const id = encodeURIComponent(it.id);
+    return 'Poštovani,\n\n' +
+      'javljamo se iz Nađi Zubara (nadjizubara.rs), imenika stomatoloških ordinacija u Srbiji. Stranica ordinacije ' + it.name + (it.city ? ' (' + it.city + ')' : '') +
+      ' imala je ' + plural(it.views, 'pregled', 'pregleda', 'pregleda') + ' u poslednjih ' + statsPeriod + ' dana: https://nadjizubara.rs/ordinacija.html?id=' + id + '\n\n' +
+      'Ako želite da sami ispravite i dopunite podatke (radno vreme, usluge, opis, cenovnik, fotografije) i dobijete oznaku „Potvrđen profil“, profil možete da potvrdite ovde: https://nadjizubara.rs/preuzmi.html?id=' + id + '\n' +
+      'Prvih 6 meseci je besplatno, a zatim 500 RSD mesečno ili 5.000 RSD godišnje; osnovni prikaz ordinacije je uvek besplatan.\n\n' +
+      'Slobodno nam se javite ako imate pitanja.\n\nSrdačan pozdrav,\nNađi Zubara\ninfo@nadjizubara.rs';
+  }
+  async function viewStats(){
+    const out = [el('h2', {style:'margin:0 0 6px;font-size:20px;'}, 'Najposećenije ordinacije')];
+    const [res, since] = await Promise.all([sb.rpc('admin_clinic_stats', {p_period: statsPeriod, p_city: null}), sb.rpc('admin_stats_since')]);
+    if(res.error){ out.push(el('div', {class:'info-card'}, errText(res.error))); return out; }
+    out.push(el('p', {class:'adm-hint'}, !since.error && since.data
+      ? 'Brojanje pregleda počinje od ' + fmtDay(since.data) + ' Jedan pregled po posetiocu po ordinaciji dnevno; botovi, admin i vlasnik ordinacije se ne računaju.'
+      : 'Još nema podataka: brojanje počinje od prvog pregleda posle objave. Jedan pregled po posetiocu po ordinaciji dnevno; botovi, admin i vlasnik se ne računaju.'));
+    // naziv, grad i telefon uvezenih ordinacija su u statičkim podacima sajta; ostalo (status profila, kampanja) iz baze
+    let items = (res.data || []).map(r => {
+      const c = typeof getClinicById === 'function' ? getClinicById(r.clinic_id) : null;
+      const name = (c && c.name) || r.naziv, city = (c && c.city) || r.grad || '', phone = (c && c.phone) || r.telefon || '';
+      if(!name) return null;   // id koji sajt ne poznaje (npr. izmišljen) se ignoriše
+      return {id: r.clinic_id, name, city, address: (c && c.address) || '', phone, views: statsPeriod === 7 ? r.pregledi_7 : r.pregledi_30, calls: statsPeriod === 7 ? r.pozivi_7 : r.pozivi_30,
+        v7: r.pregledi_7, v30: r.pregledi_30, c7: r.pozivi_7, c30: r.pozivi_30, status: r.status_profila, out: r.outreach_status, next: r.next_contact_at};
+    }).filter(Boolean);
+    const cities = Array.from(new Set(items.map(i => i.city).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'sr'));
+    const per = el('select', {id:'statsPeriod', 'aria-label':'Period'}, [[30, 'Poslednjih 30 dana'], [7, 'Poslednjih 7 dana']].map(([v, l]) => { const o = el('option', {value:String(v)}, l); if(v === statsPeriod) o.selected = true; return o; }));
+    per.addEventListener('change', () => { statsPeriod = Number(per.value); statsLimit = PAGE; render(); });
+    const city = el('select', {id:'statsCity', 'aria-label':'Grad'}, [el('option', {value:''}, 'Svi gradovi')].concat(cities.map(g => { const o = el('option', {value:g}, g); if(g === statsCity) o.selected = true; return o; })));
+    city.addEventListener('change', () => { statsCity = city.value; statsLimit = PAGE; render(); });
+    const only = el('input', {type:'checkbox', id:'statsOnlyBasic'}); only.checked = statsOnlyBasic;
+    only.addEventListener('change', () => { statsOnlyBasic = only.checked; statsLimit = PAGE; render(); });
+    out.push(el('div', {class:'camp-filters'}, [per, city]));
+    out.push(el('label', {class:'of-check', style:'margin:6px 0 12px;'}, [only, el('span', {}, 'Samo bez potvrđenog profila (kandidati za ponudu)')]));
+    if(statsCity) items = items.filter(i => i.city === statsCity);
+    if(statsOnlyBasic) items = items.filter(i => i.status !== 'profil_plus');
+    items = items.filter(i => i.views > 0 || i.calls > 0).sort((a, b) => b.views - a.views || b.calls - a.calls || a.name.localeCompare(b.name, 'sr'));
+    out.push(el('p', {class:'adm-hint'}, 'Prikazano ' + Math.min(statsLimit, items.length) + ' od ' + items.length + ' ordinacija, najposećenije prvo.'));
+    if(!items.length) out.push(el('div', {class:'info-card'}, 'Nema ordinacija sa pregledima za izabrane filtere.'));
+    items.slice(0, statsLimit).forEach(it => out.push(statsCard(it)));
+    if(items.length > statsLimit){
+      const more = el('button', {type:'button', class:'btn btn-outline-navy adm-wide'}, 'Prikaži još (' + (items.length - statsLimit) + ')');
+      more.addEventListener('click', () => { statsLimit += PAGE; const y = window.scrollY; render().then(() => window.scrollTo(0, y)); });
+      out.push(more);
+    }
+    return out;
+  }
+  function statsCard(it){
+    const tel = telHref(it.phone);
+    const st = PROFILE_STATUS[it.status] || [it.status, 'chip-closed'];
+    const chips = [chip(st[0], st[1])];
+    if(it.out && OUT_STATUS[it.out] && it.out !== 'nije_kontaktirana') chips.push(chip(OUT_STATUS[it.out], OUT_CHIP[it.out]));
+    const copy = el('button', {type:'button', class:'btn btn-outline-navy btn-sm'}, 'Kopiraj poruku');
+    copy.addEventListener('click', async () => {
+      const ok = await copyText(statsMessage(it));
+      const old = copy.textContent; copy.textContent = ok ? 'Kopirano ✓' : 'Kopiranje nije uspelo';
+      setTimeout(() => { copy.textContent = old; }, 2200);
+    });
+    return el('div', {class:'info-card camp-card'}, [
+      el('div', {class:'camp-head'}, [
+        el('div', {}, [el('strong', {}, it.name), el('div', {class:'camp-addr'}, it.address || it.city)]),
+        el('div', {class:'camp-chips-row'}, chips)]),
+      el('div', {class:'nc-kv'}, [el('span', {}, 'Pregledi (' + statsPeriod + ' dana) · pozivi'), el('b', {}, it.views + ' · ' + it.calls)]),
+      el('div', {class:'camp-last'}, 'Pregledi: 7 dana ' + it.v7 + ', 30 dana ' + it.v30 + ' · Pozivi: 7 dana ' + it.c7 + ', 30 dana ' + it.c30),
+      tel ? el('a', {class:'btn btn-primary adm-call', href:tel}, '☎ Pozovi ' + it.phone) : el('p', {class:'adm-hint'}, 'Nema ispravnog broja telefona.'),
+      el('div', {class:'camp-actions'}, [
+        el('a', {class:'btn btn-outline-navy btn-sm', href:'ordinacija.html?id=' + encodeURIComponent(it.id), target:'_blank', rel:'noopener'}, 'Otvori stranicu'), copy])
+    ]);
+  }
+
   /* --------------------------------------------------------- podsetnik za mejl */
   function reminderText(naziv, isteka){
     const d = new Date(isteka);
@@ -636,7 +713,7 @@
   }
 
   /* ------------------------------------------------- brojači, naslov i osvežavanje */
-  const NAV = [['overview','Pregled','target'],['claims','Zahtevi','phone'],['changes','Izmene','info'],['profiles','Profili','building'],['campaign','Kampanja','flag'],['newc','Nove','pin']];
+  const NAV = [['overview','Pregled','target'],['claims','Zahtevi','phone'],['changes','Izmene','info'],['profiles','Profili','building'],['campaign','Kampanja','flag'],['newc','Nove','pin'],['stats','Posete','list']];
   function pendingTotal(){ return counts.claims + counts.changes + (counts.newc || 0); }
   function updateTitle(){ document.title = pendingTotal() > 0 ? '(' + pendingTotal() + ') Admin' : 'Admin'; }
   function badgeFor(k){ return k === 'claims' ? counts.claims : k === 'changes' ? counts.changes : k === 'profiles' ? counts.expiring : k === 'campaign' ? (counts.due || 0) : k === 'newc' ? (counts.newc || 0) : 0; }
@@ -837,7 +914,7 @@
     }));
     app.appendChild(nav);
     updateBadges();
-    const view = tab === 'overview' ? viewOverview : tab === 'claims' ? viewClaims : tab === 'changes' ? viewChanges : tab === 'campaign' ? viewCampaign : tab === 'newc' ? viewNewClinics : viewProfiles;
+    const view = tab === 'overview' ? viewOverview : tab === 'claims' ? viewClaims : tab === 'changes' ? viewChanges : tab === 'campaign' ? viewCampaign : tab === 'newc' ? viewNewClinics : tab === 'stats' ? viewStats : viewProfiles;
     const nodes = await view();
     if(seq !== renderSeq) return;
     content.textContent = '';

@@ -1363,7 +1363,7 @@ a.tag-link:hover,a.tag-link:focus-visible{background:var(--primary-light);border
 .adm-login .form-field{display:flex;flex-direction:column;gap:6px;margin:0 0 12px;}
 .adm-login .form-field label{font-size:13.5px;font-weight:700;color:var(--navy);}
 /* donja traka */
-.adm-nav{position:fixed;left:0;right:0;bottom:0;z-index:300;display:grid;grid-template-columns:repeat(6,1fr);background:#fff;border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -4px 16px rgba(8,25,45,.06);}
+.adm-nav{position:fixed;left:0;right:0;bottom:0;z-index:300;display:grid;grid-template-columns:repeat(7,1fr);background:#fff;border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom);box-shadow:0 -4px 16px rgba(8,25,45,.06);}
 .adm-navbtn{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:60px;padding:8px 2px;border:0;background:none;color:var(--muted);font:700 11.5px 'Montserrat',sans-serif;cursor:pointer;}
 .adm-navbtn.active{color:var(--primary-dark);}
 .adm-navbtn.active::before{content:'';position:absolute;top:0;left:22%;right:22%;height:3px;border-radius:0 0 3px 3px;background:var(--primary-dark);}

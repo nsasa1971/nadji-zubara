@@ -99,3 +99,6 @@ window.hydrateCovers = function(root){
     });
   });
 };
+
+// anonimna statistika: klik na „Pozovi“ (kartice u pretrazi, na početnoj, slične ordinacije, stranica ordinacije)
+if(typeof PF !== 'undefined' && PF.initCallTracking) PF.initCallTracking();
