@@ -1,6 +1,8 @@
 /* Statične SEO stranice (grad, opština, ordinacija): kad za ordinaciju postoji objavljen profil,
-   zamenjuje prikazani naziv, adresu i telefon. Naslov, opis stranice, JSON-LD i radno vreme/sajt
-   ostaju iz uvezenih podataka (menjaju se pri narednom generisanju). Nema profila ili mreže = bez promene.
+   zamenjuje prikazani naziv, adresu i telefon. Na karticama (gradovi, opštine) dodaje i oznaku „Potvrđen profil“
+   i, ako je odobren i javan, logo umesto inicijala (potpisani URL, jedan zahtev za sve kartice na stranici).
+   Naslov, opis stranice, JSON-LD i radno vreme/sajt ostaju iz uvezenih podataka (menjaju se pri narednom
+   generisanju). Nema profila ili mreže = bez promene (kartice ostaju kao statički HTML sa inicijalima).
    Zavisi od: supabase-config.js, safe.js, profile-common.js. */
 (function(){
   if(typeof PF === 'undefined' || !PF.configured()) return;
@@ -8,9 +10,11 @@
   if(!roots.length) return;
   PF.withTimeout(s => PF.fetchProfiles(s), 4000, null).then(map => {
     if(!map) return;
+    const withProfile = [];
     roots.forEach(root => {
       const p = map[root.getAttribute('data-cid')];
       if(!p) return;
+      if(root.classList.contains('clinic-card')) withProfile.push(root);
       const targets = [];
       if(root.hasAttribute('data-pf')) targets.push(root);
       root.querySelectorAll('[data-pf]').forEach(n => targets.push(n));
@@ -33,5 +37,41 @@
         }
       });
     });
+    addBadgesAndLogos(withProfile);
   });
+
+  // profil postoji u mapi samo dok je objavljen i aktivan (RLS), pa je to isti uslov kao oznaka u pretrazi
+  function addBadgesAndLogos(cards){
+    if(!cards.length) return;
+    cards.forEach(card => {
+      const row = card.querySelector('.name-row');
+      if(!row || row.querySelector('.badge-verified-inline')) return;
+      const b = document.createElement('span');
+      b.className = 'badge-verified-inline'; b.title = 'Potvrđen profil';
+      if(typeof ICONS !== 'undefined' && ICONS.checkCircle) b.innerHTML = ICONS.checkCircle;   // statična ikona iz icons.js
+      b.appendChild(document.createTextNode(' Potvrđen profil'));
+      row.appendChild(b);
+    });
+    if(!PF.fetchBrand) return;
+    PF.withTimeout(s => PF.fetchBrand(s), 4000, null).then(brand => {
+      const logos = (brand && brand.logos) || {};
+      const todo = cards.filter(c => logos[c.getAttribute('data-cid')]);
+      if(!todo.length) return;
+      PF.signUrls(todo.map(c => logos[c.getAttribute('data-cid')])).then(urls => {
+        todo.forEach(card => {
+          const u = urls[logos[card.getAttribute('data-cid')]];
+          const av = card.querySelector('.avatar');
+          if(!u || !av) return;   // bez URL-a ostaju inicijali
+          const nameEl = card.querySelector('[data-pf="name"]');
+          const im = document.createElement('img');
+          im.className = 'logo-img'; im.width = 38; im.height = 38; im.decoding = 'async'; im.loading = 'lazy';
+          im.alt = 'Logo: ' + (nameEl ? nameEl.textContent : '');
+          im.addEventListener('load', () => av.classList.add('has-logo'));
+          im.addEventListener('error', () => im.remove());
+          im.src = u;
+          av.appendChild(im);
+        });
+      });
+    });
+  }
 })();

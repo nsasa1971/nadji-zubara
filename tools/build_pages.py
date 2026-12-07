@@ -107,6 +107,50 @@ def valid_phone(phone):
     return 8 <= len(digits) <= 10
 
 
+# ---------------------------------------------------------------------------
+# Avatar ordinacije (inicijali na obojenom okviru), isti kao u pretrazi (js/cards.js, js/new-clinics.js).
+AVATAR_COLORS = ['#0EA5A3', '#0B857F', '#2563EB', '#7C3AED', '#DB2777', '#D97706', '#059669', '#0891B2']
+
+
+def avatar_bg(hexcolor):
+    """Isto kao avatarBg() u js/cards.js: ako bela slova na boji imaju kontrast ispod 4.5:1, boja se zatamnjuje."""
+    m = re.fullmatch(r'#([0-9a-fA-F]{6})', hexcolor or '')
+    if not m:
+        return hexcolor or '#0B857F'
+    rgb = [int(m.group(1)[i:i + 2], 16) for i in (0, 2, 4)]
+
+    def f(v):
+        v /= 255
+        return v / 12.92 if v <= .03928 else ((v + .055) / 1.055) ** 2.4
+
+    def lum(c):
+        return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2])
+    for _ in range(20):
+        if 1.05 / (lum(rgb) + .05) >= 4.5:
+            break
+        rgb = [round(v * .93) for v in rgb]
+    return '#' + ''.join(f'{v:02x}' for v in rgb)
+
+
+def js_hash_code(text):
+    """JavaScript hashCode() iz js/data.js (32-bitni ceo broj)."""
+    h = 0
+    for ch in text:
+        h = ((h << 5) - h) + ord(ch)
+        h = ((h + 2 ** 31) % 2 ** 32) - 2 ** 31
+    return h
+
+
+def new_clinic_avatar(cid, name):
+    """Inicijali i boja nove ordinacije, isto kao u js/new-clinics.js."""
+    words = [w for w in re.findall(r'[a-zA-Z0-9]+', name.lower()) if len(w) > 1]
+    initials = (''.join(w[0] for w in words[:2]) or 'o').upper()
+    return initials, AVATAR_COLORS[abs(js_hash_code(cid)) % len(AVATAR_COLORS)]
+
+
+LOGO_ROW = re.compile(r'^\{id:"([^"]+)".*?logoInitials:"([^"]*)",logoColor:"([^"]*)"', re.M)
+
+
 def load_clinics():
     text = SRC.read_text(encoding='utf-8')
     out = []
@@ -117,6 +161,12 @@ def load_clinics():
                     'address': address.strip(),
                     'phone': phone if valid_phone(phone) else '',   # nevažeći telefon se nigde ne prikazuje
                     'phone_raw': phone})
+    # inicijali i boja okvira (isti podaci kao u pretrazi): ...,logoInitials:"AD",logoColor:"#0B857F",...
+    looks = {m.group(1): (m.group(2), m.group(3)) for m in LOGO_ROW.finditer(text)}
+    for c in out:
+        ini, col = looks.get(c['id'], ('', ''))
+        c['initials'] = ini or (re.sub(r'[^A-Za-z0-9]', '', c['name'])[:1] or 'O').upper()
+        c['color'] = col
     if not out:
         sys.exit('Nije pronađena nijedna ordinacija u ' + str(SRC))
     return out
@@ -230,8 +280,10 @@ def load_new_clinics(imported, service_keys, warn=print):
                 t = _txt(r['hours'].get(k), 1, 60)
                 if t:
                     hours[k] = t
+        ini, col = new_clinic_avatar(cid, name)
         out.append({'id': cid, 'name': name, 'city': city, 'address': address,
                     'phone': phone if valid_phone(phone) else '', 'phone_raw': phone,
+                    'initials': ini, 'color': col,
                     'new': True, 'slug': slug,
                     'description': _txt(r.get('description'), 1, 600),
                     'hours_text': '' if hours else _txt(r.get('hours_text'), 1, 200),
@@ -478,16 +530,20 @@ def new_clinic_extra(c):
 
 
 def clinic_card(c, city_slug, slug, address):
-    """Kartica ordinacije u stilu stranice pretrage; ceo sadržaj je statički HTML."""
+    """Kartica ordinacije u stilu stranice pretrage (iste CSS klase: clinic-card, thumb, avatar, body, actions),
+    bez fotografije. Ceo sadržaj je statički HTML; oznaka „Potvrđen profil“ i logo se dodaju kasnije (js/seo-overlay.js)."""
     href = f'/{city_slug}/{slug}/'
     phone = ''
     actions = ''
     if c['phone']:
         tel = re.sub(r'[^+0-9]', '', c['phone'])
-        phone = f'\n    <p class="card-phone" data-pf="phone">{esc(c["phone"])}</p>'
+        phone = f'\n    <p class="card-phone"><a data-pf="phone-link" href="tel:{esc(tel)}">{esc(c["phone"])}</a></p>'
         actions += f'<a class="btn btn-outline-navy btn-sm" data-pf="phone-link" href="tel:{esc(tel)}">Pozovi</a>'
     actions += f'<a class="btn btn-primary btn-sm" href="{href}">Detalji</a>'
-    return (f'<article class="clinic-card seo-card" data-cid="{esc(c["id"])}">\n  <div class="body">\n'
+    bg = avatar_bg(c.get('color') or AVATAR_COLORS[1])
+    return (f'<article class="clinic-card seo-card" data-cid="{esc(c["id"])}">\n'
+            f'  <div class="thumb"><div class="avatar" style="background:{bg}">{esc(c.get("initials") or "O")}</div></div>\n'
+            f'  <div class="body">\n'
             f'    <div class="name-row"><h3><a href="{href}" data-pf="name">{esc(c["name"])}</a></h3></div>\n'
             f'    <p class="muted-line" data-pf="address">{esc(address)}</p>{phone}\n'
             f'    <div class="actions">{actions}</div>\n  </div>\n</article>')

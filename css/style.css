@@ -880,7 +880,8 @@ a.tag-link:hover,a.tag-link:focus-visible{background:var(--primary-light);border
 
 /* Kartice ordinacija na generisanim stranicama gradova i opština */
 .seo-cards{margin:18px 0;}
-.seo-card .body{padding:18px;}
+.seo-card .thumb{height:56px;}
+.seo-card .body{padding:30px 18px 18px;}
 .seo-card .name-row h3{font-size:16px;line-height:1.35;}
 .seo-page .seo-card h3 a{color:var(--navy);text-decoration:none;}
 .seo-page .seo-card h3 a:hover,.seo-page .seo-card h3 a:focus-visible{color:var(--primary-dark);text-decoration:underline;}
