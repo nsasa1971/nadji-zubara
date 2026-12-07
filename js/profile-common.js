@@ -193,5 +193,72 @@ const PF = (function(){
     } catch(e){ return Promise.resolve(false); }
   }
 
-  return {PRICE_CATEGORIES, configured, claimState, myVerifiedClaim, normalizePhone, cleanProfile, fetchProfiles, fetchImages, fetchBrand, signUrls, withTimeout, HOURS_KEYS, SOCIAL_KEYS};
+
+  /* ------------------------------------------------ anonimna statistika (pregledi i pozivi)
+     Šalje se samo id ordinacije (RPC record_clinic_view / record_clinic_call). Nema kolačića, IP adrese ni identifikatora
+     posetioca; localStorage čuva samo spisak ordinacija koje je ovaj pregledač danas već brojao (jedan pregled i jedan poziv po
+     ordinaciji dnevno). Ne broje se botovi (osnovna provera user-agent-a), prijavljeni admin ni vlasnik te ordinacije. */
+  const STATS_KEY = 'nz_stats_v1';
+  const STATS_ID = /^(imp|nova)-[a-z0-9-]{3,190}$/;
+  const BOT_RE = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|pingdom|gtmetrix|facebookexternalhit|preview|monitor|curl|wget|python|httpclient|phantom/i;
+
+  function isBot(){
+    const ua = (typeof navigator !== 'undefined' && navigator.userAgent) || '';
+    return !ua || BOT_RE.test(ua) || (typeof navigator !== 'undefined' && navigator.webdriver === true);
+  }
+  function statsDay(){ return new Date().toISOString().slice(0, 10); }
+  function statsLoad(){
+    try{ const o = JSON.parse(localStorage.getItem(STATS_KEY) || 'null'); if(o && o.d === statsDay() && Array.isArray(o.v) && Array.isArray(o.c)) return o; }catch(e){}
+    return {d: statsDay(), v: [], c: []};
+  }
+  function statsSave(o){ try{ localStorage.setItem(STATS_KEY, JSON.stringify(o)); }catch(e){} }
+  function sessionToken(){
+    try{
+      const ref = new URL(SUPABASE_URL).hostname.split('.')[0];
+      const s = JSON.parse(localStorage.getItem('sb-' + ref + '-auth-token') || 'null');
+      return (s && typeof s.access_token === 'string' && s.expires_at > Date.now() / 1000) ? s.access_token : '';
+    }catch(e){ return ''; }
+  }
+  // true = prijavljen je admin ili vlasnik ove ordinacije (ne broji se); greška = ne broji se (bezbednije)
+  function isAdminOrOwner(clinicId, token){
+    const h = {apikey: SUPABASE_PUBLISHABLE_KEY, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json', Accept: 'application/json'};
+    const admin = fetch(SUPABASE_URL + '/rest/v1/rpc/is_admin', {method: 'POST', headers: h, body: '{}'}).then(r => r.ok ? r.json() : Promise.reject()).then(v => v === true);
+    const owner = fetch(SUPABASE_URL + '/rest/v1/claims?select=id&status=eq.verified&clinic_id=eq.' + encodeURIComponent(clinicId) + '&limit=1', {headers: h})
+      .then(r => r.ok ? r.json() : Promise.reject()).then(rows => Array.isArray(rows) && rows.length > 0);
+    return Promise.all([admin, owner]).then(([a, o]) => a || o).catch(() => true);
+  }
+  function recordStat(kind, clinicId){
+    if(!configured() || typeof clinicId !== 'string' || !STATS_ID.test(clinicId) || isBot()) return;
+    const seen = statsLoad(), list = kind === 'view' ? seen.v : seen.c;
+    if(list.indexOf(clinicId) >= 0) return;
+    const send = () => {
+      list.push(clinicId); statsSave(seen);   // označi pre slanja: dupli klik/učitavanje se ne računa dvaput
+      fetch(SUPABASE_URL + '/rest/v1/rpc/' + (kind === 'view' ? 'record_clinic_view' : 'record_clinic_call'), {
+        method: 'POST', keepalive: true,
+        headers: {apikey: SUPABASE_PUBLISHABLE_KEY, 'Content-Type': 'application/json'},
+        body: JSON.stringify({p_clinic_id: clinicId})
+      }).catch(() => {});
+    };
+    const token = sessionToken();
+    if(!token) send(); else isAdminOrOwner(clinicId, token).then(skip => { if(!skip) send(); });
+  }
+  function recordView(clinicId){ recordStat('view', clinicId); }
+  function recordCall(clinicId){ recordStat('call', clinicId); }
+
+  // Klik na tel: link: id ordinacije je na najbližoj kartici (data-cid ili data-id) ili, na stranici ordinacije, u adresi (?id=)
+  let callTracking = false;
+  function initCallTracking(){
+    if(callTracking || typeof document === 'undefined') return;
+    callTracking = true;
+    document.addEventListener('click', e => {
+      const a = e.target && e.target.closest ? e.target.closest('a[href^="tel:"]') : null;
+      if(!a) return;
+      const holder = a.closest('[data-cid],[data-id]');
+      let id = holder ? (holder.getAttribute('data-cid') || holder.getAttribute('data-id')) : null;
+      if(!id && /ordinacija\.html$/.test(location.pathname)) id = new URLSearchParams(location.search).get('id');
+      if(id) recordCall(id);
+    }, true);
+  }
+
+  return {recordView, recordCall, initCallTracking, PRICE_CATEGORIES, configured, claimState, myVerifiedClaim, normalizePhone, cleanProfile, fetchProfiles, fetchImages, fetchBrand, signUrls, withTimeout, HOURS_KEYS, SOCIAL_KEYS};
 })();

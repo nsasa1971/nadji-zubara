@@ -6,6 +6,12 @@
    Zavisi od: supabase-config.js, safe.js, profile-common.js. */
 (function(){
   if(typeof PF === 'undefined' || !PF.configured()) return;
+  // anonimna statistika: pregled stranice ordinacije i klikovi na „Pozovi“ (stranice ordinacija, gradova i opština)
+  if(PF.initCallTracking){
+    PF.initCallTracking();
+    const art = document.querySelector('article.info-card[data-cid]');
+    if(art && PF.recordView) PF.recordView(art.getAttribute('data-cid'));
+  }
   const roots = document.querySelectorAll('[data-cid]');
   if(!roots.length) return;
   PF.withTimeout(s => PF.fetchProfiles(s), 4000, null).then(map => {
