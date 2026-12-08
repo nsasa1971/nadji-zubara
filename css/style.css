@@ -1399,6 +1399,7 @@ a.tag-link:hover,a.tag-link:focus-visible{background:var(--primary-light);border
 
 /* admin: kampanja */
 .camp-filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.camp-filters + .camp-filters{margin-top:10px;}
 .camp-filters select,.camp-filters input,.camp-card select,.camp-card input[type=date],.camp-card textarea{width:100%;box-sizing:border-box;min-height:46px;padding:0 12px;border:1.5px solid #D5DFDF;border-radius:12px;background:#F7FAFA;font:500 15px 'Montserrat',system-ui,sans-serif;color:var(--text);}
 .camp-card textarea{padding:10px 12px;min-height:70px;resize:vertical;font-weight:400;}
 .camp-filters select:focus,.camp-filters input:focus,.camp-card select:focus,.camp-card input:focus,.camp-card textarea:focus{outline:none;border-color:var(--primary-dark);box-shadow:0 0 0 3px rgba(14,165,163,.2);background:#fff;}
