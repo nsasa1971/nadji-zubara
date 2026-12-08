@@ -29,7 +29,11 @@
     invalid_input:'Neki podatak nije prihvaćen (naziv, adresa i opis ne smeju sadržati linkove, e-adrese ni brojeve telefona; proverite i dužine i koordinate).',
     not_found:'Ordinacija ne postoji (osvežite listu).',
     use_admin_review_logo:'Logo se odobrava preko posebne radnje (osvežite listu).',
-    use_admin_review_cover:'Naslovna slika se odobrava preko posebne radnje (osvežite listu).'
+    use_admin_review_cover:'Naslovna slika se odobrava preko posebne radnje (osvežite listu).',
+    invalid_action:'Nepoznata radnja.',
+    invalid_channel:'Izaberite kanal (Viber, mejl ili poziv).',
+    invalid_clinic:'Neispravan id ordinacije.',
+    invalid_range:'Neispravan period (početak mora biti pre kraja).'
   };
   function errText(error){
     const m = (error && error.message) || '';
@@ -388,14 +392,40 @@
     return null;   // odbijen ili opozvan zahtev ne prikazuje se kao status
   }
 
+  let campSort = 'next', campDate = '', campFrom = '', campTo = '';
   async function viewCampaign(){
     const out = [];
-    const { data, error } = await sb.rpc('admin_list_outreach');
+    const [res, chRes] = await Promise.all([sb.rpc('admin_list_outreach'), sb.from('clinic_outreach').select('clinic_id, last_channel')]);
+    const { data, error } = res;
     if(error){ out.push(el('div', {class:'info-card'}, errText(error))); return out; }
     const byId = {}; (data || []).forEach(o => { byId[o.clinic_id] = o; });
+    // kanal poslednjeg kontakta (kolona last_channel; pre migracije 100 upit ne uspe i kanal se ne prikazuje)
+    if(!chRes.error) (chRes.data || []).forEach(r => { if(byId[r.clinic_id]) byId[r.clinic_id].last_channel = r.last_channel; else byId[r.clinic_id] = {clinic_id:r.clinic_id, status:'nije_kontaktirana', last_channel:r.last_channel}; });
     const all = (typeof getAllPublicListings === 'function' ? getAllPublicListings() : []).filter(c => c.city && c.city !== 'Nepoznato');
     const cities = Array.from(new Set(all.map(c => c.city))).sort((a, b) => a.localeCompare(b, 'sr'));
-    const rowFor = c => Object.assign({status:'nije_kontaktirana', note:null, next_contact_at:null, last_contact_at:null}, byId[c.id] || {});
+    const rowCache = {};
+    const rowFor = c => rowCache[c.id] || (rowCache[c.id] = Object.assign({status:'nije_kontaktirana', note:null, next_contact_at:null, last_contact_at:null, last_channel:null}, byId[c.id] || {}));
+
+    // brojači na vrhu (sve ordinacije sa evidencijom, ne zavise od filtera); osvežavaju se posle svake brze radnje
+    const cNums = {};
+    const counterEls = {};
+    const counterBox = el('div', {class:'adm-counters'}, [['sent', 'Poslato'], ['answered', 'Odgovorilo'], ['declined', 'Odbilo'], ['due', 'Čeka podsetnik']].map(([k, l]) => {
+      const b = el('b', {}, '0'); counterEls[k] = b;
+      return el('div', {class:'adm-counter'}, [b, el('span', {}, l)]);
+    }));
+    const today = isoDay(new Date());
+    function updateCounters(){
+      const ids = Array.from(new Set(Object.keys(byId).concat(Object.keys(rowCache))));
+      const rows = ids.map(id => rowCache[id] || byId[id]);
+      cNums.sent = rows.filter(r => r.status && r.status !== 'nije_kontaktirana').length;
+      cNums.answered = rows.filter(r => r.status === 'zainteresovana').length;
+      cNums.declined = rows.filter(r => r.status === 'odbila').length;
+      cNums.due = rows.filter(r => r.next_contact_at && r.next_contact_at <= today && r.status !== 'odbila').length;
+      Object.keys(counterEls).forEach(k => { counterEls[k].textContent = String(cNums[k]); });
+    }
+    all.forEach(c => { if(byId[c.id]) rowCache[c.id] = rowFor(c); });
+    updateCounters();
+    out.push(counterBox);
 
     // brojači po statusu (za izabrani grad)
     const inCity = all.filter(c => !campCity || c.city === campCity);
@@ -407,7 +437,18 @@
     const q = el('input', {type:'search', id:'campQ', placeholder:'Naziv ordinacije…', 'aria-label':'Pretraga po nazivu', value:campQuery, maxlength:'60'});
     q.addEventListener('keydown', e => { if(e.key === 'Enter'){ campQuery = q.value.trim(); campLimit = PAGE; render(); } });
     q.addEventListener('change', () => { campQuery = q.value.trim(); campLimit = PAGE; render(); });
+    const sortSel = el('select', {id:'campSort', 'aria-label':'Redosled'}, [['next', 'Redosled: sledeći kontakt'], ['last', 'Redosled: poslednje kontaktirane prve'], ['name', 'Redosled: naziv']].map(([v, l]) => { const o = el('option', {value:v}, l); if(v === campSort) o.selected = true; return o; }));
+    sortSel.addEventListener('change', () => { campSort = sortSel.value; campLimit = PAGE; render(); });
+    const dateSel = el('select', {id:'campDate', 'aria-label':'Datum poslednjeg kontakta'}, [['', 'Datum kontakta: svi'], ['danas', 'Kontaktirane danas'], ['7', 'Kontaktirane u poslednjih 7 dana'], ['30', 'Kontaktirane u poslednjih 30 dana'], ['nikad', 'Nikad kontaktirane'], ['custom', 'Prilagođeno (od – do)']].map(([v, l]) => { const o = el('option', {value:v}, l); if(v === campDate) o.selected = true; return o; }));
+    dateSel.addEventListener('change', () => { campDate = dateSel.value; if(campDate === 'custom' && !campFrom){ campTo = today; campFrom = isoDay(Date.now() - 29 * 86400000); } campLimit = PAGE; render(); });
     out.push(el('div', {class:'camp-filters'}, [citySel, q]));
+    out.push(el('div', {class:'camp-filters'}, [sortSel, dateSel]));
+    if(campDate === 'custom'){
+      const f = el('input', {type:'date', 'aria-label':'Kontakt od', value:campFrom}), t = el('input', {type:'date', 'aria-label':'Kontakt do', value:campTo});
+      const apply = () => { campFrom = f.value; campTo = t.value; campLimit = PAGE; render(); };
+      f.addEventListener('change', apply); t.addEventListener('change', apply);
+      out.push(el('div', {class:'camp-filters'}, [el('label', {class:'camp-fld'}, [el('span', {}, 'Kontakt od'), f]), el('label', {class:'camp-fld'}, [el('span', {}, 'Kontakt do'), t])]));
+    }
     out.push(el('div', {class:'camp-chips', role:'group', 'aria-label':'Status'}, [['', 'Svi (' + inCity.length + ')']].concat(OUT_ORDER.map(k => [k, OUT_STATUS[k] + ' (' + cnt[k] + ')'])).map(([k, l]) => {
       const b = el('button', {type:'button', class:'camp-chip' + (campStatus === k ? ' active' : ''), 'aria-pressed': campStatus === k ? 'true' : 'false'}, l);
       b.addEventListener('click', () => { campStatus = k; campLimit = PAGE; render(); });
@@ -416,15 +457,23 @@
 
     let list = inCity.filter(c => !campStatus || rowFor(c).status === campStatus);
     if(campQuery){ const nq = normalizeText(campQuery); list = list.filter(c => normalizeText(c.name).indexOf(nq) >= 0); }
-    // sortiranje: sledeći kontakt (najraniji prvi, bez datuma na kraju), pa po nazivu
-    list.sort((a, b) => {
-      const da = rowFor(a).next_contact_at || '9999', db = rowFor(b).next_contact_at || '9999';
-      return da < db ? -1 : da > db ? 1 : a.name.localeCompare(b.name, 'sr');
-    });
-    out.push(el('p', {class:'adm-hint'}, 'Prikazano ' + Math.min(campLimit, list.length) + ' od ' + list.length + ' ordinacija, sortirano po datumu sledećeg kontakta.'));
+    // filter po datumu poslednjeg kontakta (lokalni dan)
+    if(campDate){
+      const dayOf = c => { const l = rowFor(c).last_contact_at; return l ? isoDay(l) : null; };
+      if(campDate === 'nikad') list = list.filter(c => !dayOf(c));
+      else if(campDate === 'danas') list = list.filter(c => dayOf(c) === today);
+      else if(campDate === '7' || campDate === '30'){ const from = isoDay(Date.now() - (Number(campDate) - 1) * 86400000); list = list.filter(c => { const d = dayOf(c); return d && d >= from; }); }
+      else if(campDate === 'custom') list = list.filter(c => { const d = dayOf(c); return d && (!campFrom || d >= campFrom) && (!campTo || d <= campTo); });
+    }
+    const byName = (a, b) => a.name.localeCompare(b.name, 'sr');
+    if(campSort === 'last') list.sort((a, b) => { const la = rowFor(a).last_contact_at || '', lb = rowFor(b).last_contact_at || ''; return la < lb ? 1 : la > lb ? -1 : byName(a, b); });
+    else if(campSort === 'name') list.sort(byName);
+    else list.sort((a, b) => { const da = rowFor(a).next_contact_at || '9999', db = rowFor(b).next_contact_at || '9999'; return da < db ? -1 : da > db ? 1 : byName(a, b); });
+    const sortText = {next:'datumu sledećeg kontakta', last:'poslednjem kontaktu (najnovije prve)', name:'nazivu'}[campSort];
+    out.push(el('p', {class:'adm-hint'}, 'Prikazano ' + Math.min(campLimit, list.length) + ' od ' + list.length + ' ordinacija, sortirano po ' + sortText + '.'));
     if(!list.length) out.push(el('div', {class:'info-card'}, 'Nema ordinacija za izabrane filtere.'));
 
-    list.slice(0, campLimit).forEach(c => out.push(campCard(c, rowFor(c), byId[c.id])));
+    list.slice(0, campLimit).forEach(c => out.push(campCard(c, rowFor(c), byId[c.id], updateCounters)));
     if(list.length > campLimit){
       const more = el('button', {type:'button', class:'btn btn-outline-navy adm-wide'}, 'Prikaži još (' + (list.length - campLimit) + ')');
       more.addEventListener('click', () => { campLimit += PAGE; const y = window.scrollY; render().then(() => window.scrollTo(0, y)); });
@@ -433,7 +482,60 @@
     return out;
   }
 
-  function campCard(c, row, joined){
+  /* ------------------------------------------------- brze radnje u kampanji (zajedničko za Kampanju i Posete) */
+  const CHANNEL = {viber:'Viber', mejl:'Mejl', poziv:'Poziv'};
+  function dmy(d){ const x = new Date(d); return String(x.getDate()).padStart(2, '0') + '.' + String(x.getMonth() + 1).padStart(2, '0') + '.'; }
+  function dmyFull(d){ const x = new Date(d); return x.getDate() + '.' + (x.getMonth() + 1) + '.' + x.getFullYear() + '.'; }
+  function isoDay(d){ const x = new Date(d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); }
+  // npr. „Kontaktirana 03.12. Viber“ ili „Nije kontaktirana“
+  function contactText(o){
+    const st = OUT_STATUS[(o && o.status) || 'nije_kontaktirana'];
+    const last = o && o.last_contact_at ? ' ' + dmy(o.last_contact_at) : '';
+    return st + last + (o && o.last_channel && CHANNEL[o.last_channel] ? ' ' + CHANNEL[o.last_channel] : '');
+  }
+  // Jedan dodir: Poslata poruka (Viber / Mejl / Poziv), Odgovorila, Nema odgovora, Odbila. state se menja na licu mesta
+  // ({status, last_contact_at, last_channel}); onChange() osvežava prikaz kartice i brojače.
+  function quickButtons(clinicId, state, onChange){
+    const msg = el('span', {class:'camp-saved qa-msg', role:'status'});
+    const btns = [];
+    const mk = (label, action, channel, isOn) => {
+      const b = el('button', {type:'button', class:'btn btn-outline-navy btn-sm qa-btn', 'data-qa':action + (channel ? ':' + channel : '')}, label);
+      b.addEventListener('click', async () => {
+        btns.forEach(x => { x.disabled = true; });
+        msg.style.color = 'var(--muted)'; msg.textContent = 'Čuvanje…';
+        const { error } = await sb.rpc('admin_outreach_action', {p_clinic_id: clinicId, p_action: action, p_channel: channel || null});
+        btns.forEach(x => { x.disabled = false; });
+        if(error){ msg.style.color = 'var(--closed)'; msg.textContent = errText(error); return; }
+        const now = new Date().toISOString();
+        state.status = {poslata:'kontaktirana', odgovorila:'zainteresovana', odbila:'odbila', nema_odgovora:'nema_odgovora'}[action];
+        if(action !== 'nema_odgovora') state.last_contact_at = now;
+        if(channel) state.last_channel = channel;
+        msg.style.color = 'var(--open)'; msg.textContent = 'Sačuvano ✓';
+        setTimeout(() => { msg.textContent = ''; }, 2500);
+        refreshOn();
+        if(onChange) onChange();
+      });
+      btns.push(b);
+      return b;
+    };
+    const rows = [
+      el('div', {class:'qa-row'}, [el('span', {class:'qa-lbl'}, 'Poslata poruka:')].concat(['viber', 'mejl', 'poziv'].map(k => mk(CHANNEL[k], 'poslata', k)))),
+      el('div', {class:'qa-row'}, [mk('Odgovorila', 'odgovorila'), mk('Nema odgovora', 'nema_odgovora'), mk('Odbila', 'odbila')])
+    ];
+    // istakni trenutno stanje (status, a za „poslata“ i kanal)
+    function refreshOn(){
+      btns.forEach(b => {
+        const [act, ch] = b.getAttribute('data-qa').split(':');
+        const want = {poslata:'kontaktirana', odgovorila:'zainteresovana', odbila:'odbila', nema_odgovora:'nema_odgovora'}[act];
+        const on = state.status === want && (act !== 'poslata' || state.last_channel === ch);
+        b.classList.toggle('is-on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+      });
+    }
+    refreshOn();
+    return el('div', {class:'qa'}, rows.concat([msg]));
+  }
+
+  function campCard(c, row, joined, onChange){
     const st = {status: row.status, note: row.note || '', next: row.next_contact_at || ''};
     const tel = telHref(c.phone);
     const msg = el('span', {class:'camp-saved', role:'status'});
@@ -445,9 +547,18 @@
       if(error){ msg.style.color = 'var(--closed)'; msg.textContent = errText(error); return; }
       msg.style.color = 'var(--open)'; msg.textContent = 'Sačuvano ✓';
       clearTimeout(timer); timer = setTimeout(() => { msg.textContent = ''; }, 2500);
-      chipEl.textContent = OUT_STATUS[st.status]; chipEl.className = 'chip ' + OUT_CHIP[st.status];
+      row.status = st.status; row.note = st.note.trim() || null; row.next_contact_at = st.next || null;
+      redraw();
+      if(onChange) onChange();
     }
     const chipEl = el('span', {class:'chip ' + OUT_CHIP[st.status]}, OUT_STATUS[st.status]);
+    const lastEl = el('div', {class:'camp-last'});
+    // status, datum poslednjeg kontakta i kanal (isto stanje kao brza dugmad)
+    function redraw(){
+      chipEl.textContent = OUT_STATUS[row.status]; chipEl.className = 'chip ' + OUT_CHIP[row.status];
+      lastEl.textContent = row.last_contact_at ? 'Poslednji kontakt: ' + dmyFull(row.last_contact_at) + (row.last_channel && CHANNEL[row.last_channel] ? ' · ' + CHANNEL[row.last_channel] : '') : 'Još nije kontaktirana.';
+      if(sel) sel.value = row.status;
+    }
     const sel = el('select', {'aria-label':'Status kontakta'}, OUT_ORDER.map(k => { const o = el('option', {value:k}, OUT_STATUS[k]); if(k === st.status) o.selected = true; return o; }));
     sel.addEventListener('change', () => { st.status = sel.value; save(); });
     const date = el('input', {type:'date', 'aria-label':'Datum sledećeg kontakta', value: st.next});
@@ -468,18 +579,21 @@
       });
       return b;
     };
-    const last = row.last_contact_at ? el('div', {class:'camp-last'}, 'Poslednji kontakt: ' + fmtDay(row.last_contact_at)) : null;
+    const quick = quickButtons(c.id, row, () => { st.status = row.status; redraw(); if(onChange) onChange(); });
+    redraw();
     return el('div', {class:'info-card camp-card'}, [
       head,
+      lastEl,
       tel ? el('a', {class:'btn btn-primary adm-call', href:tel}, '☎ Pozovi ' + c.phone) : el('p', {class:'adm-hint'}, 'Nema ispravnog broja telefona.'),
+      quick,
       el('div', {class:'camp-grid'}, [
         el('label', {class:'camp-fld'}, [el('span', {}, 'Status'), sel]),
         el('label', {class:'camp-fld'}, [el('span', {}, 'Sledeći kontakt'), date])
       ]),
-      el('label', {class:'camp-fld'}, [el('span', {}, 'Beleška'), note])
-    ].concat(last ? [last] : []).concat([el('div', {class:'camp-actions'}, [copy('prvi'), copy('podsetnik'), msg])]));
+      el('label', {class:'camp-fld'}, [el('span', {}, 'Beleška'), note]),
+      el('div', {class:'camp-actions'}, [copy('prvi'), copy('podsetnik'), msg])
+    ]);
   }
-
 
   /* ---------------------------------------------------------- Nove ordinacije */
   const NC_STATUS = {pending:['Na čekanju','chip-pending'], published:['Objavljena','chip-open'], rejected:['Odbijena','chip-closed']};
@@ -613,76 +727,134 @@
 
   /* ------------------------------------------------- Najposećenije ordinacije (anonimna statistika) */
   const PROFILE_STATUS = {osnovni:['Osnovni', 'chip-closed'], na_cekanju:['Zahtev na čekanju', 'chip-pending'], profil_plus:['Profil+', 'chip-open'], istekao:['Profil+ istekao', 'chip-pending']};
-  let statsPeriod = 30, statsCity = '', statsOnlyBasic = true, statsLimit = PAGE;
+  const STATS_PAGE = 30;
+  // period: 'start' (od početka brojanja, podrazumevano), '7', '30', 'custom'; ostalo su filteri i sortiranje liste
+  let statsRange = 'start', statsFrom = '', statsTo = '', statsQuery = '', statsSort = 'pregledi', statsCity = '', statsProfile = 'kandidati', statsCamp = '', statsLimit = STATS_PAGE;
   function plural(n, one, few, many){
     const m10 = n % 10, m100 = n % 100;
     return n + ' ' + (m10 === 1 && m100 !== 11 ? one : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many));
   }
-  function statsMessage(it){
+  // rečenica o periodu: „od 7.12.2026. do danas“ (do danas kad je kraj današnji dan)
+  function periodPhrase(p){ return 'od ' + dmyFull(p.from) + ' ' + (p.to === isoDay(new Date()) ? 'do danas' : 'do ' + dmyFull(p.to)); }
+  function periodWords(p){ return (p.kind === '7' || p.kind === '30') ? 'u poslednjih ' + p.kind + ' dana' : 'u periodu ' + periodPhrase(p); }
+  function statsMessage(it, per){
     const id = encodeURIComponent(it.id);
     return 'Poštovani,\n\n' +
       'javljamo se iz Nađi Zubara (nadjizubara.rs), imenika stomatoloških ordinacija u Srbiji. Stranica ordinacije ' + it.name + (it.city ? ' (' + it.city + ')' : '') +
-      ' imala je ' + plural(it.views, 'pregled', 'pregleda', 'pregleda') + ' u poslednjih ' + statsPeriod + ' dana: https://nadjizubara.rs/ordinacija.html?id=' + id + '\n\n' +
+      ' imala je ' + plural(it.views, 'pregled', 'pregleda', 'pregleda') + ' ' + periodWords(per) + ': https://nadjizubara.rs/ordinacija.html?id=' + id + '\n\n' +
       'Ako želite da sami ispravite i dopunite podatke (radno vreme, usluge, opis, cenovnik, fotografije) i dobijete oznaku „Potvrđen profil“, profil možete da potvrdite ovde: https://nadjizubara.rs/preuzmi.html?id=' + id + '\n' +
       'Prvih 6 meseci je besplatno, a zatim 500 RSD mesečno ili 5.000 RSD godišnje; osnovni prikaz ordinacije je uvek besplatan.\n\n' +
       'Slobodno nam se javite ako imate pitanja.\n\nSrdačan pozdrav,\nNađi Zubara\ninfo@nadjizubara.rs';
   }
+  function statsReport(it, per){
+    return 'Poštovani,\n\n' +
+      'izveštaj o poseti stranice ordinacije ' + it.name + (it.city ? ' (' + it.city + ')' : '') + ' na Nađi Zubara, za period ' + periodPhrase(per) + ':\n' +
+      '• pregleda stranice: ' + it.views + '\n' +
+      '• klikova na „Pozovi“: ' + it.calls + '\n' +
+      '(u poslednjih 7 dana: ' + plural(it.v7, 'pregled', 'pregleda', 'pregleda') + ' i ' + plural(it.c7, 'klik', 'klika', 'klikova') + ' na „Pozovi“)\n\n' +
+      'Stranica: https://nadjizubara.rs/ordinacija.html?id=' + encodeURIComponent(it.id) + '\n' +
+      'Brojimo anonimno, jedan pregled po posetiocu dnevno, bez botova i bez pregleda samih ordinacija.\n\n' +
+      'Srdačan pozdrav,\nNađi Zubara\ninfo@nadjizubara.rs';
+  }
+  function statsPeriod(since){
+    const today = isoDay(new Date());
+    if(statsRange === '7') return {kind:'7', from: isoDay(Date.now() - 6 * 86400000), to: today};
+    if(statsRange === '30') return {kind:'30', from: isoDay(Date.now() - 29 * 86400000), to: today};
+    if(statsRange === 'custom') return {kind:'custom', from: statsFrom, to: statsTo};
+    return {kind:'start', from: since || today, to: today};
+  }
   async function viewStats(){
     const out = [el('h2', {style:'margin:0 0 6px;font-size:20px;'}, 'Najposećenije ordinacije')];
-    const [res, since] = await Promise.all([sb.rpc('admin_clinic_stats', {p_period: statsPeriod, p_city: null}), sb.rpc('admin_stats_since')]);
-    if(res.error){ out.push(el('div', {class:'info-card'}, errText(res.error))); return out; }
-    out.push(el('p', {class:'adm-hint'}, !since.error && since.data
-      ? 'Brojanje pregleda počinje od ' + fmtDay(since.data) + ' Jedan pregled po posetiocu po ordinaciji dnevno; botovi, admin i vlasnik ordinacije se ne računaju.'
+    const sinceRes = await sb.rpc('admin_stats_since');
+    const since = (!sinceRes.error && sinceRes.data) ? sinceRes.data : null;
+    if(statsRange === 'custom' && !statsFrom){ statsTo = isoDay(new Date()); statsFrom = isoDay(Date.now() - 29 * 86400000); }
+    const per = statsPeriod(since);
+    const bad = per.from > per.to;
+    // izbor perioda
+    const rangeSel = el('select', {id:'statsRange', 'aria-label':'Period'}, [['start', since ? 'Od početka brojanja (' + dmyFull(since) + ')' : 'Od početka brojanja'], ['7', 'Poslednjih 7 dana'], ['30', 'Poslednjih 30 dana'], ['custom', 'Prilagođeno (od – do)']].map(([v, l]) => { const o = el('option', {value:v}, l); if(v === statsRange) o.selected = true; return o; }));
+    rangeSel.addEventListener('change', () => { statsRange = rangeSel.value; statsLimit = STATS_PAGE; render(); });
+    out.push(el('div', {class:'camp-filters'}, [rangeSel]));
+    if(statsRange === 'custom'){
+      const f = el('input', {type:'date', 'aria-label':'Od datuma', value:statsFrom}), t = el('input', {type:'date', 'aria-label':'Do datuma', value:statsTo});
+      const apply = () => { statsFrom = f.value; statsTo = t.value; statsLimit = STATS_PAGE; render(); };
+      f.addEventListener('change', apply); t.addEventListener('change', apply);
+      out.push(el('div', {class:'camp-filters'}, [el('label', {class:'camp-fld'}, [el('span', {}, 'Od'), f]), el('label', {class:'camp-fld'}, [el('span', {}, 'Do'), t])]));
+    }
+    out.push(el('p', {class:'adm-hint adm-period', role:'status'}, bad ? 'Neispravan period: početak mora biti pre kraja.' : 'Prikazan period: ' + periodPhrase(per) + (/\.$/.test(periodPhrase(per)) ? '' : '.')));
+    out.push(el('p', {class:'adm-hint'}, since
+      ? 'Brojanje pregleda počinje od ' + dmyFull(since) + ' Jedan pregled po posetiocu po ordinaciji dnevno; botovi, admin i vlasnik ordinacije se ne računaju.'
       : 'Još nema podataka: brojanje počinje od prvog pregleda posle objave. Jedan pregled po posetiocu po ordinaciji dnevno; botovi, admin i vlasnik se ne računaju.'));
+    if(bad) return out;
+    const res = await sb.rpc('admin_clinic_stats_range', {p_from: per.from, p_to: per.to, p_city: null});
+    if(res.error){ out.push(el('div', {class:'info-card'}, errText(res.error))); return out; }
     // naziv, grad i telefon uvezenih ordinacija su u statičkim podacima sajta; ostalo (status profila, kampanja) iz baze
-    let items = (res.data || []).map(r => {
+    const all = (res.data || []).map(r => {
       const c = typeof getClinicById === 'function' ? getClinicById(r.clinic_id) : null;
       const name = (c && c.name) || r.naziv, city = (c && c.city) || r.grad || '', phone = (c && c.phone) || r.telefon || '';
       if(!name) return null;   // id koji sajt ne poznaje (npr. izmišljen) se ignoriše
-      return {id: r.clinic_id, name, city, address: (c && c.address) || '', phone, views: statsPeriod === 7 ? r.pregledi_7 : r.pregledi_30, calls: statsPeriod === 7 ? r.pozivi_7 : r.pozivi_30,
-        v7: r.pregledi_7, v30: r.pregledi_30, c7: r.pozivi_7, c30: r.pozivi_30, status: r.status_profila, out: r.outreach_status, next: r.next_contact_at};
+      return {id: r.clinic_id, name, city, address: (c && c.address) || '', phone, views: r.pregledi, calls: r.pozivi, v7: r.pregledi_7, c7: r.pozivi_7,
+        status: r.status_profila, out: {status: r.outreach_status || 'nije_kontaktirana', last_contact_at: r.last_contact_at, last_channel: r.last_channel}, next: r.next_contact_at};
     }).filter(Boolean);
-    const cities = Array.from(new Set(items.map(i => i.city).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'sr'));
-    const per = el('select', {id:'statsPeriod', 'aria-label':'Period'}, [[30, 'Poslednjih 30 dana'], [7, 'Poslednjih 7 dana']].map(([v, l]) => { const o = el('option', {value:String(v)}, l); if(v === statsPeriod) o.selected = true; return o; }));
-    per.addEventListener('change', () => { statsPeriod = Number(per.value); statsLimit = PAGE; render(); });
-    const city = el('select', {id:'statsCity', 'aria-label':'Grad'}, [el('option', {value:''}, 'Svi gradovi')].concat(cities.map(g => { const o = el('option', {value:g}, g); if(g === statsCity) o.selected = true; return o; })));
-    city.addEventListener('change', () => { statsCity = city.value; statsLimit = PAGE; render(); });
-    const only = el('input', {type:'checkbox', id:'statsOnlyBasic'}); only.checked = statsOnlyBasic;
-    only.addEventListener('change', () => { statsOnlyBasic = only.checked; statsLimit = PAGE; render(); });
-    out.push(el('div', {class:'camp-filters'}, [per, city]));
-    out.push(el('label', {class:'of-check', style:'margin:6px 0 12px;'}, [only, el('span', {}, 'Samo bez potvrđenog profila (kandidati za ponudu)')]));
+    const cities = Array.from(new Set(all.map(i => i.city).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'sr'));
+    const sel = (id, label, cur, opts, set) => {
+      const x = el('select', {id, 'aria-label':label}, opts.map(([v, l]) => { const o = el('option', {value:v}, l); if(v === cur) o.selected = true; return o; }));
+      x.addEventListener('change', () => { set(x.value); statsLimit = STATS_PAGE; render(); });
+      return x;
+    };
+    const q = el('input', {type:'search', id:'statsQ', placeholder:'Naziv ordinacije…', 'aria-label':'Pretraga po nazivu', value:statsQuery, maxlength:'60'});
+    q.addEventListener('keydown', e => { if(e.key === 'Enter'){ statsQuery = q.value.trim(); statsLimit = STATS_PAGE; render(); } });
+    q.addEventListener('change', () => { statsQuery = q.value.trim(); statsLimit = STATS_PAGE; render(); });
+    out.push(el('div', {class:'camp-filters'}, [q, sel('statsSort', 'Sortiranje', statsSort, [['pregledi', 'Sortiranje: po pregledima'], ['pozivi', 'Sortiranje: po pozivima'], ['naziv', 'Sortiranje: po nazivu']], v => { statsSort = v; })]));
+    out.push(el('div', {class:'camp-filters'}, [
+      sel('statsCity', 'Grad', statsCity, [['', 'Svi gradovi']].concat(cities.map(g => [g, g])), v => { statsCity = v; }),
+      sel('statsProfile', 'Status profila', statsProfile, [['', 'Svi profili'], ['kandidati', 'Bez potvrđenog profila (kandidati)'], ['osnovni', 'Osnovni'], ['na_cekanju', 'Zahtev na čekanju'], ['profil_plus', 'Profil+'], ['istekao', 'Profil+ istekao']], v => { statsProfile = v; })]));
+    out.push(el('div', {class:'camp-filters'}, [
+      sel('statsCamp', 'Status kampanje', statsCamp, [['', 'Svi statusi kampanje']].concat(OUT_ORDER.map(k => [k, OUT_STATUS[k]])), v => { statsCamp = v; })]));
+    let items = all;
+    if(statsQuery){ const nq = normalizeText(statsQuery); items = items.filter(i => normalizeText(i.name).indexOf(nq) >= 0); }
     if(statsCity) items = items.filter(i => i.city === statsCity);
-    if(statsOnlyBasic) items = items.filter(i => i.status !== 'profil_plus');
-    items = items.filter(i => i.views > 0 || i.calls > 0).sort((a, b) => b.views - a.views || b.calls - a.calls || a.name.localeCompare(b.name, 'sr'));
-    out.push(el('p', {class:'adm-hint'}, 'Prikazano ' + Math.min(statsLimit, items.length) + ' od ' + items.length + ' ordinacija, najposećenije prvo.'));
-    if(!items.length) out.push(el('div', {class:'info-card'}, 'Nema ordinacija sa pregledima za izabrane filtere.'));
-    items.slice(0, statsLimit).forEach(it => out.push(statsCard(it)));
+    if(statsProfile === 'kandidati') items = items.filter(i => i.status !== 'profil_plus');
+    else if(statsProfile) items = items.filter(i => i.status === statsProfile);
+    if(statsCamp) items = items.filter(i => i.out.status === statsCamp);
+    const byName = (a, b) => a.name.localeCompare(b.name, 'sr');
+    items.sort(statsSort === 'naziv' ? byName : statsSort === 'pozivi' ? (a, b) => b.calls - a.calls || b.views - a.views || byName(a, b) : (a, b) => b.views - a.views || b.calls - a.calls || byName(a, b));
+    out.push(el('p', {class:'adm-hint'}, 'Prikazano ' + Math.min(statsLimit, items.length) + ' od ' + items.length + ' ordinacija.'));
+    if(!items.length) out.push(el('div', {class:'info-card'}, 'Nema ordinacija sa pregledima za izabrane filtere i period.'));
+    items.slice(0, statsLimit).forEach(it => out.push(statsCard(it, per)));
     if(items.length > statsLimit){
       const more = el('button', {type:'button', class:'btn btn-outline-navy adm-wide'}, 'Prikaži još (' + (items.length - statsLimit) + ')');
-      more.addEventListener('click', () => { statsLimit += PAGE; const y = window.scrollY; render().then(() => window.scrollTo(0, y)); });
+      more.addEventListener('click', () => { statsLimit += STATS_PAGE; const y = window.scrollY; render().then(() => window.scrollTo(0, y)); });
       out.push(more);
     }
     return out;
   }
-  function statsCard(it){
+  function statsCard(it, per){
     const tel = telHref(it.phone);
     const st = PROFILE_STATUS[it.status] || [it.status, 'chip-closed'];
     const chips = [chip(st[0], st[1])];
-    if(it.out && OUT_STATUS[it.out] && it.out !== 'nije_kontaktirana') chips.push(chip(OUT_STATUS[it.out], OUT_CHIP[it.out]));
-    const copy = el('button', {type:'button', class:'btn btn-outline-navy btn-sm'}, 'Kopiraj poruku');
-    copy.addEventListener('click', async () => {
-      const ok = await copyText(statsMessage(it));
-      const old = copy.textContent; copy.textContent = ok ? 'Kopirano ✓' : 'Kopiranje nije uspelo';
-      setTimeout(() => { copy.textContent = old; }, 2200);
-    });
+    const campEl = el('span', {class:'chip ' + OUT_CHIP[it.out.status]}, contactText(it.out));
+    chips.push(campEl);
+    const copyBtn = (label, text) => {
+      const b = el('button', {type:'button', class:'btn btn-outline-navy btn-sm'}, label);
+      b.addEventListener('click', async () => {
+        const ok = await copyText(text());
+        const old = b.textContent; b.textContent = ok ? 'Kopirano ✓' : 'Kopiranje nije uspelo';
+        setTimeout(() => { b.textContent = old; }, 2200);
+      });
+      return b;
+    };
+    const quick = quickButtons(it.id, it.out, () => { campEl.textContent = contactText(it.out); campEl.className = 'chip ' + OUT_CHIP[it.out.status]; });
     return el('div', {class:'info-card camp-card'}, [
       el('div', {class:'camp-head'}, [
         el('div', {}, [el('strong', {}, it.name), el('div', {class:'camp-addr'}, it.address || it.city)]),
         el('div', {class:'camp-chips-row'}, chips)]),
-      el('div', {class:'camp-last'}, 'Pregledi: 7 dana ' + it.v7 + ', 30 dana ' + it.v30 + ' · Pozivi: 7 dana ' + it.c7 + ', 30 dana ' + it.c30),
+      el('div', {class:'nc-kv'}, [el('span', {}, 'Pregledi i pozivi (' + periodPhrase(per) + ')'), el('b', {}, plural(it.views, 'pregled', 'pregleda', 'pregleda') + ' · ' + plural(it.calls, 'poziv', 'poziva', 'poziva'))]),
+      el('div', {class:'camp-last'}, 'Poslednjih 7 dana: ' + plural(it.v7, 'pregled', 'pregleda', 'pregleda') + ' · ' + plural(it.c7, 'poziv', 'poziva', 'poziva')),
       tel ? el('a', {class:'btn btn-primary adm-call', href:tel}, '☎ Pozovi ' + it.phone) : el('p', {class:'adm-hint'}, 'Nema ispravnog broja telefona.'),
+      quick,
       el('div', {class:'camp-actions'}, [
-        el('a', {class:'btn btn-outline-navy btn-sm', href:'ordinacija.html?id=' + encodeURIComponent(it.id), target:'_blank', rel:'noopener'}, 'Otvori stranicu'), copy])
+        el('a', {class:'btn btn-outline-navy btn-sm', href:'ordinacija.html?id=' + encodeURIComponent(it.id), target:'_blank', rel:'noopener'}, 'Otvori stranicu'),
+        copyBtn('Kopiraj poruku', () => statsMessage(it, per)), copyBtn('Kopiraj izveštaj', () => statsReport(it, per))])
     ]);
   }
 
