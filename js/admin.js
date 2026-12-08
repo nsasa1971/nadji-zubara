@@ -679,7 +679,6 @@
       el('div', {class:'camp-head'}, [
         el('div', {}, [el('strong', {}, it.name), el('div', {class:'camp-addr'}, it.address || it.city)]),
         el('div', {class:'camp-chips-row'}, chips)]),
-      el('div', {class:'nc-kv'}, [el('span', {}, 'Pregledi (' + statsPeriod + ' dana) · pozivi'), el('b', {}, it.views + ' · ' + it.calls)]),
       el('div', {class:'camp-last'}, 'Pregledi: 7 dana ' + it.v7 + ', 30 dana ' + it.v30 + ' · Pozivi: 7 dana ' + it.c7 + ', 30 dana ' + it.c30),
       tel ? el('a', {class:'btn btn-primary adm-call', href:tel}, '☎ Pozovi ' + it.phone) : el('p', {class:'adm-hint'}, 'Nema ispravnog broja telefona.'),
       el('div', {class:'camp-actions'}, [
