@@ -160,7 +160,7 @@
 
   // Podaci o ordinacijama (js/imported-clinics.js, ~1,8 MB) se ne učitavaju za prvi prikaz: tek kad korisnik
   // skroluje blizu odeljka sa potvrđenim profilima, ili krene da koristi formu pretrage.
-  const DATA_SCRIPTS = ['js/data.js', 'js/imported-clinics.js', 'js/imported-coords.js', 'js/imported-services.js',
+  const DATA_SCRIPTS = ['js/data.js', 'js/imported-clinics.js', 'js/imported-fixes.js', 'js/imported-coords.js', 'js/imported-services.js',
                         'js/profile-common.js', 'js/new-clinics.js', 'js/profile-overrides.js', 'js/cards.js'];
   let dataPromise = null;
   function loadData(){

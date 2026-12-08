@@ -4,6 +4,8 @@ from collections import Counter, defaultdict
 
 sys.stdout.reconfigure(encoding='utf-8')
 
+from ispravke import load_fixes, apply_fixes   # trajne ispravke: data/ispravke-uvezenih.json
+
 SRC = '20210227 Ordinacije.xlsx'
 OUT_JS = 'js/imported-clinics.js'
 
@@ -194,6 +196,9 @@ for r in raw_records:
         'reviews': [],
         'lat': lat, 'lng': lng,
     })
+
+# trajne ispravke ručno unetih podataka (ponovno generisanje ih ne prepisuje)
+print('Primenjeno ispravki iz data/ispravke-uvezenih.json:', apply_fixes(out_records, load_fixes()))
 
 print('Generisano zapisa:', len(out_records))
 with_coords = sum(1 for r in out_records if r['lat'] is not None)

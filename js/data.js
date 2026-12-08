@@ -128,7 +128,10 @@ function getImportedClinics(){
     importedCoordsMerged = true;
     const coords = (typeof IMPORTED_COORDS !== 'undefined') ? IMPORTED_COORDS : {};
     const importedServices = (typeof IMPORTED_SERVICES !== 'undefined') ? IMPORTED_SERVICES : {};
+    const fixes = (typeof IMPORTED_FIXES !== 'undefined') ? IMPORTED_FIXES : {};   // trajne ispravke (js/imported-fixes.js)
     list.forEach(c => {
+      const fx = fixes[c.id];
+      if(fx){ ['phone','website','name','address'].forEach(k => { if(typeof fx[k] === 'string') c[k] = (k === 'website' && fx[k] === '') ? '#' : fx[k]; }); }
       // Usluge: uvezene ordinacije imaju usluge samo ako su izričito pomenute na njihovom sajtu
       // (js/imported-services.js: id -> {s: [ključevi kategorija], izvor, datum}). Stara vrednost
       // "opsta" iz uvoza je bila samo podrazumevana i ne koristi se.
