@@ -1512,3 +1512,10 @@ body:has(.adm-upd) .site-header{top:var(--adm-upd-h,0)}
 .adm-counter b{font-size:24px;line-height:1.1;color:var(--navy)}
 .adm-counter span{font-size:12.5px;color:var(--muted);font-weight:600}
 @media(min-width:700px){.adm-counters{grid-template-columns:repeat(4,1fr)}}
+
+/* Posete: oznaka „Spremna za kontakt“ */
+.adm-ready-count{margin:6px 0;font-size:15px;color:var(--navy);}
+.ready-box{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0;}
+.ready-box[hidden]{display:none;}
+.ready-why{font-size:13.5px;color:var(--navy);font-weight:600;}
+.ready-last{flex:0 0 100%;font-size:13px;color:var(--muted);overflow-wrap:anywhere;}
