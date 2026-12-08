@@ -19,6 +19,9 @@ const IMPORTED_FIXES = {
  "imp-stomatoloska-ordinacija-biodent-markovic-beograd-2": {
   "phone": "+381 11 3088895"
  },
+ "imp-stomatoloska-ordinacija-biodent-plus-nis": {
+  "phone": "+381 18 246447"
+ },
  "imp-stomatoloska-ordinacija-corona-dentis-subotica": {
   "phone": "+381 24 552335"
  },
@@ -27,6 +30,9 @@ const IMPORTED_FIXES = {
  },
  "imp-stomatoloska-ordinacija-dental-studio-varga-zoran-pancevo": {
   "phone": "+381 13 422810"
+ },
+ "imp-stomatoloska-ordinacija-dentessa-beograd": {
+  "phone": "+381 65 2323426"
  },
  "imp-stomatoloska-ordinacija-dobrota-beograd": {
   "phone": "+381 11 2416568"

@@ -130,5 +130,13 @@
  "imp-stomatoloska-ordinacija-zubic-s-valjevo": {
   "phone": "+381 14 227567",
   "napomena": "Uvoz je imao spojene brojeve (+381 14 227567014220876); upisan prvi broj. Ispravljeno 08.12.2026."
+ },
+ "imp-stomatoloska-ordinacija-dentessa-beograd": {
+  "phone": "+381 65 2323426",
+  "napomena": "Uvoz je imao neispravan broj (+381 0); ispravljeno 08.12.2026.."
+ },
+ "imp-stomatoloska-ordinacija-biodent-plus-nis": {
+  "phone": "+381 18 246447",
+  "napomena": "Uvoz je imao neispravan broj (+381 18 44688); ispravljeno 08.12.2026.."
  }
 }
