@@ -1500,3 +1500,15 @@ body:has(.adm-upd) .site-header{top:var(--adm-upd-h,0)}
 .cover-frame.card{width:300px;height:110px}
 .cover-frame.head{width:100%;max-width:560px;aspect-ratio:3.8/1}
 .cover-frame img{width:100%;height:100%;object-fit:cover;display:block}
+
+/* Admin: brze radnje u kampanji i brojači */
+.qa{margin:10px 0}
+.qa-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.qa-lbl{flex:1 0 100%;font-size:13px;font-weight:700;color:var(--muted)}
+.qa-btn{flex:1 1 auto;min-height:46px}
+.qa-btn.is-on{background:var(--navy);border-color:var(--navy);color:#fff}
+.adm-counters{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:0 0 14px}
+.adm-counter{background:#fff;border:1px solid var(--border);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column}
+.adm-counter b{font-size:24px;line-height:1.1;color:var(--navy)}
+.adm-counter span{font-size:12.5px;color:var(--muted);font-weight:600}
+@media(min-width:700px){.adm-counters{grid-template-columns:repeat(4,1fr)}}
