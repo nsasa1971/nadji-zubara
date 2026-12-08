@@ -39,6 +39,8 @@ BASE_URL = "https://nadjizubara.rs"
 # ---------------------------------------------------------------------------
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import ispravke   # trajne ispravke uvezenih ordinacija (data/ispravke-uvezenih.json)
 SRC = ROOT / "js" / "imported-clinics.js"
 # Snimak objavljenih novih ordinacija iz baze (pravi ga tools/fetch_new_clinics.py; build ga samo čita).
 NEW_SRC = ROOT / "data" / "new-clinics.json"
@@ -169,6 +171,13 @@ def load_clinics():
         c['color'] = col
     if not out:
         sys.exit('Nije pronađena nijedna ordinacija u ' + str(SRC))
+    # trajne ispravke (data/ispravke-uvezenih.json) prepisuju polja uvezenih podataka
+    fixes = ispravke.load_fixes()
+    ispravke.apply_fixes(out, fixes)
+    for c in out:
+        if c['id'] in fixes and 'phone' in fixes[c['id']]:
+            c['phone_raw'] = c['phone']
+            c['phone'] = c['phone'] if valid_phone(c['phone']) else ''
     return out
 
 
@@ -939,6 +948,7 @@ def main():
         print('Uzorak upisan u', out)
         return
 
+    ispravke.write_js(ispravke.load_fixes())   # js/imported-fixes.js (isti podaci za pregledač)
     removed = clean_previous(ROOT)
     # /usluge/ je rezervisan naziv, pa ga clean_previous preskače: ukloni ga ovde (samo ako je generisan)
     usl = ROOT / 'usluge'
