@@ -6,6 +6,10 @@
   const app = document.getElementById('adminApp');
   if(!app) return;
   const BUCKET = 'clinic-images';
+  // „Spremna za kontakt“ (tab Posete): u izabranom periodu pregledi >= READY_MIN_VIEWS ILI klikovi na „Pozovi“ >= READY_MIN_CALLS,
+  // profil nije potvrđen (osnovni ili istekao) i kampanja nije „odbila“. Pragove menjate ovde.
+  const READY_MIN_VIEWS = 5;
+  const READY_MIN_CALLS = 2;
   // link za oporavak lozinke: hash ima type=recovery (Supabase ga čisti sam, zato se čita odmah pri učitavanju)
   let recovery = window.NZ_RECOVERY === true || /(^#|&)type=recovery(&|$)/.test(location.hash);
   const linkExpired = window.NZ_LINK_EXPIRED === true || /(^#|&)error_code=otp_expired(&|$)/.test(location.hash);
@@ -729,7 +733,7 @@
   const PROFILE_STATUS = {osnovni:['Osnovni', 'chip-closed'], na_cekanju:['Zahtev na čekanju', 'chip-pending'], profil_plus:['Profil+', 'chip-open'], istekao:['Profil+ istekao', 'chip-pending']};
   const STATS_PAGE = 30;
   // period: 'start' (od početka brojanja, podrazumevano), '7', '30', 'custom'; ostalo su filteri i sortiranje liste
-  let statsRange = 'start', statsFrom = '', statsTo = '', statsQuery = '', statsSort = 'pregledi', statsCity = '', statsProfile = 'kandidati', statsCamp = '', statsLimit = STATS_PAGE;
+  let statsRange = 'start', statsFrom = '', statsTo = '', statsQuery = '', statsSort = 'pregledi', statsCity = '', statsProfile = 'kandidati', statsCamp = '', statsReady = '', statsLimit = STATS_PAGE;
   function plural(n, one, few, many){
     const m10 = n % 10, m100 = n % 100;
     return n + ' ' + (m10 === 1 && m100 !== 11 ? one : (m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? few : many));
@@ -755,6 +759,9 @@
       'Stranica: https://nadjizubara.rs/ordinacija.html?id=' + encodeURIComponent(it.id) + '\n' +
       'Brojimo anonimno, jedan pregled po posetiocu dnevno, bez botova i bez pregleda samih ordinacija.\n\n' +
       'Srdačan pozdrav,\nNađi Zubara\ninfo@nadjizubara.rs';
+  }
+  function isReady(it){
+    return (it.views >= READY_MIN_VIEWS || it.calls >= READY_MIN_CALLS) && (it.status === 'osnovni' || it.status === 'istekao') && it.out.status !== 'odbila';
   }
   function statsPeriod(since){
     const today = isoDay(new Date());
@@ -804,23 +811,30 @@
     const q = el('input', {type:'search', id:'statsQ', placeholder:'Naziv ordinacije…', 'aria-label':'Pretraga po nazivu', value:statsQuery, maxlength:'60'});
     q.addEventListener('keydown', e => { if(e.key === 'Enter'){ statsQuery = q.value.trim(); statsLimit = STATS_PAGE; render(); } });
     q.addEventListener('change', () => { statsQuery = q.value.trim(); statsLimit = STATS_PAGE; render(); });
-    out.push(el('div', {class:'camp-filters'}, [q, sel('statsSort', 'Sortiranje', statsSort, [['pregledi', 'Sortiranje: po pregledima'], ['pozivi', 'Sortiranje: po pozivima'], ['naziv', 'Sortiranje: po nazivu']], v => { statsSort = v; })]));
+    out.push(el('div', {class:'camp-filters'}, [q, sel('statsSort', 'Sortiranje', statsSort, [['spremnost', 'Sortiranje: po spremnosti'], ['pregledi', 'Sortiranje: po pregledima'], ['pozivi', 'Sortiranje: po pozivima'], ['naziv', 'Sortiranje: po nazivu']], v => { statsSort = v; })]));
     out.push(el('div', {class:'camp-filters'}, [
       sel('statsCity', 'Grad', statsCity, [['', 'Svi gradovi']].concat(cities.map(g => [g, g])), v => { statsCity = v; }),
       sel('statsProfile', 'Status profila', statsProfile, [['', 'Svi profili'], ['kandidati', 'Bez potvrđenog profila (kandidati)'], ['osnovni', 'Osnovni'], ['na_cekanju', 'Zahtev na čekanju'], ['profil_plus', 'Profil+'], ['istekao', 'Profil+ istekao']], v => { statsProfile = v; })]));
     out.push(el('div', {class:'camp-filters'}, [
-      sel('statsCamp', 'Status kampanje', statsCamp, [['', 'Svi statusi kampanje']].concat(OUT_ORDER.map(k => [k, OUT_STATUS[k]])), v => { statsCamp = v; })]));
+      sel('statsCamp', 'Status kampanje', statsCamp, [['', 'Svi statusi kampanje']].concat(OUT_ORDER.map(k => [k, OUT_STATUS[k]])), v => { statsCamp = v; }),
+      sel('statsReady', 'Spremne za kontakt', statsReady, [['', 'Sve ordinacije'], ['spremne', 'Samo spremne za kontakt']], v => { statsReady = v; })]));
     let items = all;
     if(statsQuery){ const nq = normalizeText(statsQuery); items = items.filter(i => normalizeText(i.name).indexOf(nq) >= 0); }
     if(statsCity) items = items.filter(i => i.city === statsCity);
     if(statsProfile === 'kandidati') items = items.filter(i => i.status !== 'profil_plus');
     else if(statsProfile) items = items.filter(i => i.status === statsProfile);
     if(statsCamp) items = items.filter(i => i.out.status === statsCamp);
+    const readyCount = el('strong', {}, '');   // brojač nad ordinacijama koje prolaze ostale filtere
+    const pool = items;
+    const updateReady = () => { readyCount.textContent = String(pool.filter(isReady).length); };
+    updateReady();
+    if(statsReady === 'spremne') items = items.filter(isReady);
     const byName = (a, b) => a.name.localeCompare(b.name, 'sr');
-    items.sort(statsSort === 'naziv' ? byName : statsSort === 'pozivi' ? (a, b) => b.calls - a.calls || b.views - a.views || byName(a, b) : (a, b) => b.views - a.views || b.calls - a.calls || byName(a, b));
+    items.sort(statsSort === 'spremnost' ? (a, b) => (isReady(b) - isReady(a)) || b.calls - a.calls || b.views - a.views || byName(a, b) : statsSort === 'naziv' ? byName : statsSort === 'pozivi' ? (a, b) => b.calls - a.calls || b.views - a.views || byName(a, b) : (a, b) => b.views - a.views || b.calls - a.calls || byName(a, b));
+    out.push(el('p', {class:'adm-ready-count', role:'status'}, ['Spremno za kontakt: ', readyCount]));
     out.push(el('p', {class:'adm-hint'}, 'Prikazano ' + Math.min(statsLimit, items.length) + ' od ' + items.length + ' ordinacija.'));
     if(!items.length) out.push(el('div', {class:'info-card'}, 'Nema ordinacija sa pregledima za izabrane filtere i period.'));
-    items.slice(0, statsLimit).forEach(it => out.push(statsCard(it, per)));
+    items.slice(0, statsLimit).forEach(it => out.push(statsCard(it, per, updateReady)));
     if(items.length > statsLimit){
       const more = el('button', {type:'button', class:'btn btn-outline-navy adm-wide'}, 'Prikaži još (' + (items.length - statsLimit) + ')');
       more.addEventListener('click', () => { statsLimit += STATS_PAGE; const y = window.scrollY; render().then(() => window.scrollTo(0, y)); });
@@ -828,7 +842,7 @@
     }
     return out;
   }
-  function statsCard(it, per){
+  function statsCard(it, per, onReadyChange){
     const tel = telHref(it.phone);
     const st = PROFILE_STATUS[it.status] || [it.status, 'chip-closed'];
     const chips = [chip(st[0], st[1])];
@@ -843,11 +857,27 @@
       });
       return b;
     };
-    const quick = quickButtons(it.id, it.out, () => { campEl.textContent = contactText(it.out); campEl.className = 'chip ' + OUT_CHIP[it.out.status]; });
+    // oznaka „Spremna za kontakt“: razlog (klikovi na Pozovi) i, ako je već kontaktirana, datum poslednjeg kontakta
+    const readyBox = el('div', {class:'ready-box'});
+    const paintReady = () => {
+      readyBox.textContent = '';
+      readyBox.hidden = !isReady(it);
+      if(readyBox.hidden) return;
+      readyBox.appendChild(chip('Spremna za kontakt', 'chip-open'));
+      if(it.calls > 0) readyBox.appendChild(el('span', {class:'ready-why'}, plural(it.calls, 'klik', 'klika', 'klikova') + ' na Pozovi'));
+      if(it.out.status === 'kontaktirana' || it.out.status === 'zainteresovana'){
+        readyBox.appendChild(el('div', {class:'ready-last'}, it.out.last_contact_at
+          ? 'Već kontaktirana, poslednji kontakt: ' + dmyFull(it.out.last_contact_at) + (it.out.last_channel && CHANNEL[it.out.last_channel] ? ' (' + CHANNEL[it.out.last_channel] + ')' : '')
+          : 'Već kontaktirana (datum kontakta nije upisan)'));
+      }
+    };
+    paintReady();
+    const quick = quickButtons(it.id, it.out, () => { campEl.textContent = contactText(it.out); campEl.className = 'chip ' + OUT_CHIP[it.out.status]; paintReady(); if(onReadyChange) onReadyChange(); });
     return el('div', {class:'info-card camp-card'}, [
       el('div', {class:'camp-head'}, [
         el('div', {}, [el('strong', {}, it.name), el('div', {class:'camp-addr'}, it.address || it.city)]),
         el('div', {class:'camp-chips-row'}, chips)]),
+      readyBox,
       el('div', {class:'nc-kv'}, [el('span', {}, 'Pregledi i pozivi (' + periodPhrase(per) + ')'), el('b', {}, plural(it.views, 'pregled', 'pregleda', 'pregleda') + ' · ' + plural(it.calls, 'poziv', 'poziva', 'poziva'))]),
       el('div', {class:'camp-last'}, 'Poslednjih 7 dana: ' + plural(it.v7, 'pregled', 'pregleda', 'pregleda') + ' · ' + plural(it.c7, 'poziv', 'poziva', 'poziva')),
       tel ? el('a', {class:'btn btn-primary adm-call', href:tel}, '☎ Pozovi ' + it.phone) : el('p', {class:'adm-hint'}, 'Nema ispravnog broja telefona.'),
