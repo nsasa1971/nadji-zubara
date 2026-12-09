@@ -37,6 +37,9 @@
     invalid_action:'Nepoznata radnja.',
     invalid_channel:'Izaberite kanal (Viber, mejl ili poziv).',
     invalid_clinic:'Neispravan id ordinacije.',
+    clinic_not_published:'Ordinacija nije objavljena (potvrda vlasnika je moguća samo za objavljene nove ordinacije).',
+    already_verified:'Ordinacija već ima potvrđenog vlasnika.',
+    preauth_not_found:'Za ovu ordinaciju nema odobrenog vlasnika.',
     invalid_range:'Neispravan period (početak mora biti pre kraja).'
   };
   function errText(error){
@@ -607,6 +610,11 @@
     const { data, error } = await sb.rpc('admin_list_new_clinics');
     if(error){ out.push(el('div', {class:'info-card'}, errText(error))); return out; }
     const all = Array.isArray(data) ? data : [];
+    // stanje potvrde vlasnika (migracija 110); ako funkcije još nema, kartice prikazuju ostalo bez tog dela
+    const osRes = await sb.rpc('admin_owner_status');
+    const ownerById = {};
+    if(!osRes.error && Array.isArray(osRes.data)) osRes.data.forEach(r => { ownerById[r.clinic_id] = r; });
+    const ownerKnown = !osRes.error;
     const cnt = {pending:0, published:0, rejected:0}; all.forEach(n => { if(cnt[n.status] != null) cnt[n.status]++; });
     counts.newc = cnt.pending; updateBadges();
     out.push(el('div', {class:'camp-chips', role:'group', 'aria-label':'Status'}, [['pending','Na čekanju (' + cnt.pending + ')'], ['published','Objavljene (' + cnt.published + ')'], ['rejected','Odbijene (' + cnt.rejected + ')'], ['', 'Sve (' + all.length + ')']].map(([k, l]) => {
@@ -617,7 +625,7 @@
     const list = all.filter(n => !newFilter || n.status === newFilter);
     out.push(el('p', {class:'adm-hint'}, 'Ništa se ne objavljuje bez vašeg klika na „Objavi“.'));
     if(!list.length) out.push(el('div', {class:'info-card'}, 'Nema ordinacija za izabrani filter.'));
-    list.forEach(n => out.push(newClinicCard(n)));
+    list.forEach(n => out.push(newClinicCard(n, ownerKnown ? (ownerById[n.clinic_id] || {}) : null)));
     return out;
   }
 
@@ -641,7 +649,7 @@
     return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([adresa, grad, 'Srbija'].map(x => String(x || '').trim()).filter(Boolean).join(', '));
   }
 
-  function newClinicCard(n){
+  function newClinicCard(n, owner){
     const tel = telHref(n.telefon);
     const link = location.origin + '/ordinacija.html?pregled=' + encodeURIComponent(n.preview_token);
     const st = NC_STATUS[n.status] || [n.status, 'chip-pending'];
@@ -672,6 +680,29 @@
     const editBtn = el('button', {type:'button', class:'btn btn-outline-navy btn-sm'}, 'Izmeni');
     editBtn.addEventListener('click', () => { if(editBox.hidden){ buildNewEdit(editBox, n, flashMsg); } editBox.hidden = !editBox.hidden; });
     actions.push(editBtn);
+    // potvrda vlasnika (samo objavljene nove ordinacije; uvezene se ovde ne prikazuju)
+    let ownerLine = null;
+    if(n.status === 'published' && owner){
+      const ps = owner.preauth_status || null;
+      const confirmed = owner.has_verified === true;
+      let label = '', cls = 'chip-closed', note = '';
+      if(confirmed){ label = 'Potvrđen vlasnik'; cls = 'chip-open'; note = ps === 'claimed' ? 'Povezan ' + fmtDate(owner.claimed_at) + '.' : 'Potvrđeno preko zahteva (tab Zahtevi).'; }
+      else if(ps === 'active'){ label = 'Čeka prijavu vlasnika'; cls = 'chip-pending'; note = 'Odobrena e-adresa: ' + owner.email; }
+      else if(ps === 'revoked'){ label = 'Pristup opozvan'; cls = 'chip-closed'; note = owner.revoked_at ? 'Opozvano ' + fmtDate(owner.revoked_at) + '.' : ''; }
+      if(label) ownerLine = el('div', {class:'nc-owner'}, [chip(label, cls), note ? el('span', {class:'nc-owner-note'}, note) : null].filter(Boolean));
+      if(!confirmed && ps !== 'active'){
+        actions.push(actionBtn('Potvrdi vlasnika', 'btn-primary', async () => {
+          const r = await confirmDialog({title:'Potvrditi vlasnika?', text:'Ko se u „Moj nalog“ prijavi e-adresom ' + n.contact_email + ' (iz prijave) odmah dobija pristup uređivanju profila ordinacije ' + n.naziv + ', bez koda i bez poziva. Besplatnih 6 meseci Profila+ počinje kad se vlasnik poveže.', confirmLabel:'Potvrdi vlasnika', noteMode:'none'});
+          if(r.ok) await run(() => sb.rpc('admin_preauthorize_owner', {p_clinic_id:n.clinic_id}), 'Vlasnik je potvrđen. Čeka prijavu u „Moj nalog“ sa e-adresom ' + n.contact_email + '.');
+        }));
+      }
+      if(ps === 'active' || (confirmed && ps === 'claimed')){
+        actions.push(actionBtn('Opozovi pristup', 'btn-outline-navy', async () => {
+          const r = await confirmDialog({title:'Opozvati pristup?', text: confirmed ? 'Vlasnik gubi pristup uređivanju profila ordinacije ' + n.naziv + ', a profil se sakriva.' : 'Odobrenje za e-adresu ' + owner.email + ' prestaje da važi; niko se neće moći povezati bez novog odobrenja.', confirmLabel:'Opozovi', noteMode:'none'});
+          if(r.ok) await run(() => sb.rpc('admin_revoke_preauthorization', {p_clinic_id:n.clinic_id}), 'Pristup je opozvan.');
+        }));
+      }
+    }
     if(n.status !== 'published'){
       actions.push(actionBtn('Objavi', 'btn-primary', async () => {
         const r = await confirmDialog({title:'Objaviti ordinaciju?', text: n.naziv + ' (' + n.grad + ') će postati javno vidljiva u pretrazi i na početnoj. Kontakt podaci podnosioca se ne objavljuju.', confirmLabel:'Objavi', noteMode:'none'});
@@ -695,7 +726,7 @@
         await run(() => sb.rpc('admin_set_new_clinic_status', {p_id:n.id, p_status:'pending', p_note:null}), 'Prijava je vraćena na čekanje.');
       }));
     }
-    return el('div', {class:'info-card camp-card nc-card'}, [head, noLoc,
+    return el('div', {class:'info-card camp-card nc-card'}, [head, noLoc, ownerLine,
       tel ? el('a', {class:'btn btn-primary adm-call', href:tel}, '☎ Pozovi ' + n.telefon) : el('p', {class:'adm-hint'}, 'Nema ispravnog broja telefona.'),
       el('div', {class:'nc-details'}, details),
       el('div', {class:'camp-actions'}, actions.concat([msg])), editBox].filter(Boolean));

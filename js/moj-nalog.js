@@ -65,6 +65,7 @@
   // SIGNED_IN, npr. pri povratku sa magic linka). Svaki poziv gradi sadržaj odvojeno (u fragmentu) i
   // upisuje ga samo ako je i dalje najnoviji; stariji pozivi se odbacuju, pa nema dupliranih kartica.
   let renderSeq = 0;
+  let preauthChecked = '';
   async function render(){
     const seq = ++renderSeq;
     const out = document.createDocumentFragment();
@@ -84,6 +85,18 @@
     out.appendChild(el('div', {style:'display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:18px;'}, [
       el('div', {}, ['Prijavljeni ste kao ', el('strong', {}, user.email || '')]), logout
     ]));
+    // nova ordinacija koju je admin potvrdio za ovu e-adresu povezuje se automatski (migracija 110); greška ili
+    // nepostojeća funkcija se ignorišu, ostatak stranice radi kao pre. Jedan poziv po prijavi (nalogu) u ovoj kartici.
+    let autoLinked = [];
+    if(preauthChecked !== user.id){
+      preauthChecked = user.id;
+      try{
+        const r = await sb.rpc('claim_preauthorized_clinics');
+        if(!r.error && r.data && Array.isArray(r.data.claimed)) autoLinked = r.data.claimed;
+        if(r.error) preauthChecked = '';
+      }catch(e){ preauthChecked = ''; }
+      if(seq !== renderSeq) return;
+    }
     const { data, error } = await sb.from('claims')
       .select('*')   // vlasnik čita samo svoje redove; kolone valid_until/paid_until postoje tek posle migracije 10
       .order('requested_at', {ascending:false});
@@ -93,6 +106,11 @@
       out.appendChild(el('div', {class:'info-card'}, [el('p', {style:'margin:0 0 12px;'}, 'Nemate nijedan zahtev. Pronađite svoju ordinaciju i kliknite „Ovo je moja ordinacija“.'), el('a', {class:'btn btn-primary', href:'pretraga.html'}, 'Pronađi ordinaciju')]));
       commit();
       return;
+    }
+    if(autoLinked.length){
+      out.appendChild(el('div', {class:'info-card', role:'status', style:'border:1px solid var(--open);'}, [
+        el('strong', {}, autoLinked.length === 1 ? 'Ordinacija je potvrđena na vaš nalog.' : 'Ordinacije su potvrđene na vaš nalog.'),
+        el('div', {style:'font-size:14px;margin-top:4px;'}, autoLinked.map(id => { const c = getClinicById(id); return c ? c.name : id; }).join(', ') + '. Možete odmah da uredite profil.')]));
     }
     data.forEach(c => out.appendChild(claimCard(c)));
     commit();
