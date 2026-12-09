@@ -74,7 +74,8 @@ function serviceName(key){
 }
 function serviceIcon(key){
   const s = SERVICE_INDEX[key];
-  return (s && ICONS['svc_' + s.icon]) ? ICONS['svc_' + s.icon] : ICONS.tooth;
+  // Iste ilustracije kao na naslovnoj (img/usluge/<ključ kategorije>.png); nepoznato -> neutralni zub.
+  return s ? `<img src="/img/usluge/${s.category}.png" alt="" width="32" height="32" loading="lazy" decoding="async">` : ICONS.tooth;
 }
 // Samo ključevi koji postoje u katalogu (stari/nepoznati se odbacuju).
 function knownServices(keys){

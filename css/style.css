@@ -549,6 +549,7 @@ svg{display:block;}
 .services-list li:last-child{border-bottom:none;}
 .services-list .s-name{display:flex;align-items:center;gap:12px;font-weight:600;}
 .services-list .s-name .icon-wrap{width:38px;height:38px;border-radius:10px;}
+.services-list .s-name .icon-wrap img{display:block;width:32px;height:32px;}
 .services-list .s-price{color:var(--muted);font-size:13.5px;}
 
 .review-item{padding:20px 0;border-bottom:1px solid var(--border);}
@@ -1274,6 +1275,7 @@ a.tag-link:hover,a.tag-link:focus-visible{background:var(--primary-light);border
 .of-check-cat{font-weight:700;color:var(--navy);}
 .of-svc-ic{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:var(--primary-light);color:var(--primary-dark);flex-shrink:0;}
 .of-svc-ic svg{width:20px;height:20px;}
+.of-svc-ic img{display:block;width:26px;height:26px;}
 .of-od{font-weight:600;font-size:14px;white-space:nowrap;}
 /* mreže */
 .of-grid2{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;}
