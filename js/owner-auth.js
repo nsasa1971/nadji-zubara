@@ -188,7 +188,7 @@ function ownerIntentLoad(){
 }
 function ownerIntentClear(){ try{ localStorage.removeItem(OWNER_INTENT_KEY); }catch(e){} }
 
-function scrollToEl(n){ try{ if(n && n.scrollIntoView) n.scrollIntoView({behavior:'smooth', block:'start'}); }catch(e){ try{ n.scrollIntoView(); }catch(e2){} } }
+function scrollToEl(n, block){ try{ if(n && n.scrollIntoView) n.scrollIntoView({behavior:'smooth', block: block || 'start'}); }catch(e){ try{ n.scrollIntoView(); }catch(e2){} } }
 
 const OwnerAuth = (function(){
   const abs = path => new URL(path, location.href).href;
@@ -366,16 +366,31 @@ function ownerAccountFlow(container, opts){
     if(err){ bad(err); gBtn.disabled = false; }
   });
 
+  // Zaboravljena lozinka: ista poruka bez obzira da li nalog postoji; dugme 60 s zaključano uz odbrojavanje; ekran skroluje na poruku
+  const FORGOT_LABEL = 'Zaboravljena lozinka?';
+  let forgotTimer = null;
+  function showMsg(fn, t){ fn(t); scrollToEl(msg, 'center'); }
+  function forgotCooldown(){
+    let left = 60; forgot.disabled = true; clearInterval(forgotTimer);
+    forgot.textContent = FORGOT_LABEL + ' (' + left + ' s)';
+    forgotTimer = setInterval(() => {
+      left--;
+      if(left <= 0){ clearInterval(forgotTimer); forgot.disabled = false; forgot.textContent = FORGOT_LABEL; }
+      else forgot.textContent = FORGOT_LABEL + ' (' + left + ' s)';
+    }, 1000);
+  }
   forgot.addEventListener('click', async () => {
+    if(forgot.disabled) return;
     clear();
     const email = emailIn.value.trim();
-    if(!isValidEmailFormat(email)){ bad('Unesite e-adresu naloga, pa ponovo kliknite „Zaboravljena lozinka?“.'); emailIn.focus(); return; }
-    if(noSb()) return;
+    if(!isValidEmailFormat(email)){ showMsg(bad, 'Upišite e-adresu, pa kliknite „Zaboravljena lozinka“.'); emailIn.focus({preventScroll:true}); return; }
+    if(noSb()) { scrollToEl(msg, 'center'); return; }
     forgot.disabled = true;
+    msg.className = 'oa-msg'; msg.textContent = 'Šaljemo…'; scrollToEl(msg, 'center');
     const r = await OwnerAuth.resetPassword(email, cap);
-    forgot.disabled = false;
-    if(!r.ok){ bad(r.error); return; }
-    good('Ako nalog sa tom e-adresom postoji, poslali smo link za novu lozinku. Proverite i neželjenu poštu.');
+    if(!r.ok){ forgot.disabled = false; showMsg(bad, r.error); return; }
+    showMsg(good, 'Ako nalog sa tom e-adresom postoji, poslali smo link za postavljanje nove lozinke. Proverite i neželjenu poštu.');
+    forgotCooldown();
   });
 
   function confirmSent(email){
