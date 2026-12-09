@@ -1520,3 +1520,10 @@ body:has(.adm-upd) .site-header{top:var(--adm-upd-h,0)}
 .ready-box[hidden]{display:none;}
 .ready-why{font-size:13.5px;color:var(--navy);font-weight:600;}
 .ready-last{flex:0 0 100%;font-size:13px;color:var(--muted);overflow-wrap:anywhere;}
+
+/* Nove ordinacije: lokacija na mapi */
+.nc-warn{margin:6px 0;padding:8px 12px;border-radius:10px;background:#FFF4D6;border:1px solid #F2D58A;color:#7A4B00;font-size:14px;font-weight:600;}
+.nc-coords-prev{margin:6px 0;font-size:14px;color:var(--muted);overflow-wrap:anywhere;}
+.nc-coords-prev.is-ok{color:var(--navy);}
+.nc-coords-prev.is-bad{color:var(--closed);font-weight:600;}
+.nc-edit .camp-actions{margin:8px 0;}

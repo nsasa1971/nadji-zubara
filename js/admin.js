@@ -621,6 +621,26 @@
     return out;
   }
 
+  // Koordinate kako ih kopira Google Maps (dugi pritisak na tačku): „45.2396, 19.8227“ -> {lat, lng}.
+  // Prazan tekst = {empty:true} (koordinate se brišu). Srbija: lat 42–47, lng 18–23. Greška = {error:'poruka'}.
+  const COORD_LAT = [42, 47], COORD_LNG = [18, 23];
+  function parseCoords(text){
+    const t = String(text == null ? '' : text).trim();
+    if(!t) return {empty:true};
+    const m = t.match(/^(-?\d{1,3}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)$/);
+    if(!m) return {error:'Koordinate: neispravan oblik. Nalepite dva broja, npr. 45.2396, 19.8227 (decimalna tačka, prvo širina pa dužina).'};
+    const lat = Number(m[1]), lng = Number(m[2]);
+    const inLat = v => v >= COORD_LAT[0] && v <= COORD_LAT[1], inLng = v => v >= COORD_LNG[0] && v <= COORD_LNG[1];
+    if(!inLat(lat) || !inLng(lng)){
+      if(inLat(lng) && inLng(lat)) return {error:'Koordinate: izgleda da je redosled zamenjen: prvo ide geografska širina (oko 45), pa dužina (oko 20).'};
+      return {error:'Koordinate su van Srbije (širina mora biti između ' + COORD_LAT[0] + ' i ' + COORD_LAT[1] + ', dužina između ' + COORD_LNG[0] + ' i ' + COORD_LNG[1] + ').'};
+    }
+    return {lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6};
+  }
+  function mapsSearchUrl(adresa, grad){
+    return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([adresa, grad, 'Srbija'].map(x => String(x || '').trim()).filter(Boolean).join(', '));
+  }
+
   function newClinicCard(n){
     const tel = telHref(n.telefon);
     const link = location.origin + '/ordinacija.html?pregled=' + encodeURIComponent(n.preview_token);
@@ -637,6 +657,7 @@
       el('div', {}, [el('strong', {}, n.naziv), el('div', {class:'camp-addr'}, n.adresa + ', ' + n.grad), el('div', {class:'camp-last'}, 'Prijavljeno: ' + fmtDate(n.created_at))]),
       el('div', {class:'camp-chips-row'}, [chip(st[0], st[1]), chip(NC_PAKET[n.paket] || n.paket, 'chip-open')])
     ]);
+    const noLoc = (n.lat == null || n.lng == null) ? el('div', {class:'nc-warn', role:'status'}, '⚠ Nema lokacije na mapi') : null;
     const msg = el('span', {class:'camp-saved', role:'status'});
     const flashMsg = (t, ok) => { msg.style.color = ok ? 'var(--open)' : 'var(--closed)'; msg.textContent = t; };
     const preview = el('a', {class:'btn btn-outline-navy btn-sm', href:link, target:'_blank', rel:'noopener'}, 'Pregled');
@@ -674,10 +695,10 @@
         await run(() => sb.rpc('admin_set_new_clinic_status', {p_id:n.id, p_status:'pending', p_note:null}), 'Prijava je vraćena na čekanje.');
       }));
     }
-    return el('div', {class:'info-card camp-card nc-card'}, [head,
+    return el('div', {class:'info-card camp-card nc-card'}, [head, noLoc,
       tel ? el('a', {class:'btn btn-primary adm-call', href:tel}, '☎ Pozovi ' + n.telefon) : el('p', {class:'adm-hint'}, 'Nema ispravnog broja telefona.'),
       el('div', {class:'nc-details'}, details),
-      el('div', {class:'camp-actions'}, actions.concat([msg])), editBox]);
+      el('div', {class:'camp-actions'}, actions.concat([msg])), editBox].filter(Boolean));
   }
 
   function buildNewEdit(box, n, flashMsg){
@@ -687,10 +708,23 @@
     const f = {
       naziv: inp(n.naziv, 120), grad: inp(n.grad, 80), adresa: inp(n.adresa, 160), telefon: inp(n.telefon, 40),
       hours_text: inp(n.hours_text, 200), website: inp(n.website, 300), socials_text: inp(n.socials_text, 200),
-      lat: inp(n.lat, 20), lng: inp(n.lng, 20),
+      coords: inp((n.lat != null && n.lng != null) ? n.lat + ', ' + n.lng : '', 40),
       custom: inp((n.custom_services || []).join(', '), 600)
     };
-    f.lat.setAttribute('inputmode', 'decimal'); f.lng.setAttribute('inputmode', 'decimal');
+    f.coords.setAttribute('autocomplete', 'off'); f.coords.setAttribute('placeholder', '45.2396, 19.8227');
+    const coordsPrev = el('div', {class:'nc-coords-prev', role:'status'});
+    const mapLink = el('a', {class:'btn btn-outline-navy btn-sm', href:mapsSearchUrl(n.adresa, n.grad), target:'_blank', rel:'noopener'}, 'Otvori adresu u Google Maps');
+    mapLink.addEventListener('click', () => { mapLink.href = mapsSearchUrl(f.adresa.value, f.grad.value); });   // uvek prema trenutno upisanoj adresi i gradu
+    const paintCoords = () => {
+      coordsPrev.textContent = '';
+      const r = parseCoords(f.coords.value);
+      if(r.empty){ coordsPrev.className = 'nc-coords-prev'; coordsPrev.appendChild(document.createTextNode('Bez koordinata: ordinacija neće imati pin na mapi.')); return; }
+      if(r.error){ coordsPrev.className = 'nc-coords-prev is-bad'; coordsPrev.appendChild(document.createTextNode(r.error)); return; }
+      coordsPrev.className = 'nc-coords-prev is-ok';
+      coordsPrev.appendChild(document.createTextNode('Geografska širina ' + r.lat + ', dužina ' + r.lng + '. '));
+      coordsPrev.appendChild(el('a', {href:'https://www.google.com/maps/search/?api=1&query=' + r.lat + ',' + r.lng, target:'_blank', rel:'noopener'}, 'Proveri na mapi'));
+    };
+    f.coords.addEventListener('input', paintCoords); paintCoords();
     const desc = el('textarea', {rows:'4', maxlength:'600'}); desc.value = n.description || '';
     const note = el('textarea', {rows:'2', maxlength:'500'}); note.value = n.admin_note || '';
     const plusOnly = n.paket === 'profil-plus';
@@ -701,9 +735,9 @@
     });
     const save = el('button', {type:'button', class:'btn btn-primary btn-sm'}, 'Sačuvaj izmene');
     save.addEventListener('click', async () => {
-      const num = x => { const t = x.value.trim().replace(',', '.'); return t === '' ? null : Number(t); };
-      const lat = num(f.lat), lng = num(f.lng);
-      if((lat !== null && !Number.isFinite(lat)) || (lng !== null && !Number.isFinite(lng)) || ((lat === null) !== (lng === null))){ flashMsg('Koordinate: upišite obe (npr. 45.2671 i 19.8335) ili nijednu.', false); return; }
+      const pc = parseCoords(f.coords.value);
+      if(pc.error){ flashMsg(pc.error, false); return; }
+      const lat = pc.empty ? null : pc.lat, lng = pc.empty ? null : pc.lng;
       const cs = f.custom.value.split(/[,;]+/).map(x => x.trim()).filter(Boolean);
       const p = {naziv:f.naziv.value, grad:f.grad.value, adresa:f.adresa.value, telefon:f.telefon.value, lat, lng, admin_note: note.value};
       if(plusOnly){
@@ -716,7 +750,11 @@
       if(error){ flashMsg(errText(error), false); return; }
       flash = {text:'Izmene su sačuvane.', ok:true}; render();
     });
-    box.appendChild(el('div', {class:'nc-grid'}, [fld('Naziv', f.naziv), fld('Grad', f.grad), fld('Adresa', f.adresa), fld('Telefon', f.telefon), fld('Geografska širina (lat)', f.lat), fld('Geografska dužina (lng)', f.lng)]));
+    box.appendChild(el('div', {class:'nc-grid'}, [fld('Naziv', f.naziv), fld('Grad', f.grad), fld('Adresa', f.adresa), fld('Telefon', f.telefon)]));
+    box.appendChild(fld('Koordinate sa Google Maps', f.coords));
+    box.appendChild(el('p', {class:'adm-hint'}, 'U Google Maps dugo pritisnite tačku na mapi, kopirajte brojeve koji se pojave i nalepite ih ovde. Prazno polje briše koordinate.'));
+    box.appendChild(coordsPrev);
+    box.appendChild(el('div', {class:'camp-actions'}, [mapLink]));
     if(plusOnly){
       box.appendChild(fld('Radno vreme (tekst)', f.hours_text));
       box.appendChild(fld('Opis', desc));
