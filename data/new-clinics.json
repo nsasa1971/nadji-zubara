@@ -1,5 +1,35 @@
 [
  {
+  "adresa": "Petefi Šandor 18",
+  "clinic_id": "nova-dr-babic-temerin-7d67",
+  "custom_services": [],
+  "description": null,
+  "grad": "Temerin",
+  "hours": null,
+  "hours_text": null,
+  "lat": null,
+  "lng": null,
+  "naziv": "dr Babić-Stomatološka ordinacija",
+  "paket": "profil-plus",
+  "published_at": "2026-12-09T16:25:03.532205+00:00",
+  "services": [
+   "dijagnostika-preventiva",
+   "bolesti-zuba-endodoncija",
+   "parodontologija",
+   "oralna-hirurgija",
+   "implantologija",
+   "stomatoloska-protetika",
+   "ortodoncija",
+   "estetska-stomatologija",
+   "decija-stomatologija"
+  ],
+  "socials": null,
+  "socials_text": null,
+  "status": "published",
+  "telefon": "0640693592",
+  "website": null
+ },
+ {
   "adresa": "Slobodana Dimitrijevića 21/4",
   "clinic_id": "nova-vilindent-nis-51bc",
   "custom_services": [],
