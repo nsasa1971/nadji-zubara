@@ -31,8 +31,15 @@
   // ?paket=osnovni|profil-plus (podrazumevano Profil+)
   var q = new URLSearchParams(location.search).get('paket');
   if (q === 'osnovni') $('pk-osn').checked = true; else $('pk-plus').checked = true;
-  radios.forEach(function (r) { r.addEventListener('change', apply); });
+  // Izabrana kartica se označava klasom (ne samo :has(), koje stariji telefoni ne podržavaju); klik bilo gde na kartici bira paket
+  function markCards() { form.querySelectorAll('.pkg-card').forEach(function (c) { var r = c.querySelector('input[name=paket]'); c.classList.toggle('is-selected', !!(r && r.checked)); }); }
+  radios.forEach(function (r) {
+    r.addEventListener('change', function () { markCards(); apply(); });
+    var card = r.closest('.pkg-card');
+    if (card) card.addEventListener('click', function (e) { if (e.target !== r && !r.checked) { r.checked = true; r.dispatchEvent(new Event('change', {bubbles: true})); } });
+  });
   naziv.addEventListener('input', apply);
+  markCards();
   opis.addEventListener('input', function () { cnt.textContent = opis.value.length + ' / 600'; });
   apply();
 

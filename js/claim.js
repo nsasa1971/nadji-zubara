@@ -44,15 +44,24 @@
   }
   const editUrl = () => 'izmena-profila.html?id=' + encodeURIComponent(clinicId);
 
+  // Izbor paketa i kvačice se pamte van ekrana: ponovno iscrtavanje (npr. SIGNED_IN pri povratku u karticu) ih ne sme resetovati
+  let chosenPlan = null, chosenAttest = false, chosenTerms = false, shownUserId = null;
+
   function planCards(selected){
+    if(chosenPlan in PLANS) selected = chosenPlan;
     const cards = Object.keys(PLANS).map(k => {
       const p = PLANS[k];
       const input = el('input', {type:'radio', name:'plan', value:k});
       if(k === selected) input.checked = true;
-      return el('label', {class:'pl-card'}, [
+      const lab = el('label', {class:'pl-card' + (k === selected ? ' is-selected' : '')}, [
         input, el('span', {class:'pl-name'}, p.name), el('span', {class:'pl-price'}, p.price),
         el('ul', {class:'pl-list'}, p.items.map(t => el('li', {}, t)))
       ]);
+      input.addEventListener('change', () => {
+        chosenPlan = k;
+        lab.parentNode && lab.parentNode.querySelectorAll('.pl-card').forEach(c => c.classList.toggle('is-selected', c === lab));
+      });
+      return lab;
     });
     const wrap = el('div', {}, [el('div', {class:'pl-grid'}, cards), el('p', {class:'hint', style:'margin:6px 0 0;'}, 'Bez plaćanja i bez unosa kartice.')]);
     wrap.value = () => { const r = wrap.querySelector('input[name=plan]:checked'); return r ? r.value : 'profil-plus'; };
@@ -86,6 +95,7 @@
   }
 
   function renderStart(intent){
+    shownUserId = null;
     app.textContent = '';
     const planSel = planCards(params.get('plan') in PLANS ? params.get('plan') : (intent && intent.plan in PLANS ? intent.plan : 'profil-plus'));
     const accBox = el('div', {id:'accountBox'});
@@ -105,8 +115,12 @@
   function renderSignedIn(user){
     app.textContent = '';
     const planSel = planCards(params.get('plan') in PLANS ? params.get('plan') : 'profil-plus');
+    shownUserId = user.id;
     const attest = el('input', {type:'checkbox', id:'cAttest'});
     const terms = el('input', {type:'checkbox', id:'cTerms'});
+    attest.checked = chosenAttest; terms.checked = chosenTerms;
+    attest.addEventListener('change', () => { chosenAttest = attest.checked; });
+    terms.addEventListener('change', () => { chosenTerms = terms.checked; });
     const msg = el('p', {class:'oa-msg', role:'status'});
     const btn = el('button', {type:'button', class:'btn btn-primary btn-block'}, 'Preuzmi ordinaciju');
     const out = el('button', {type:'button', class:'oa-link'}, 'Odjavi se i koristi drugi nalog');
@@ -164,6 +178,12 @@
     renderStart(mine);
   }
 
-  if(sb) sb.auth.onAuthStateChange((evt) => { if(evt === 'SIGNED_IN' && !busy) setTimeout(render, 0); else if(evt === 'SIGNED_OUT') setTimeout(render, 0); });
+  // SIGNED_IN stiže i pri povratku u karticu / osvežavanju tokena: ako je ekran već prikazan za istog korisnika, ne iscrtava se ponovo
+  if(sb) sb.auth.onAuthStateChange((evt, session) => {
+    if(evt === 'SIGNED_IN' && !busy){
+      if(session && session.user && session.user.id === shownUserId) return;
+      setTimeout(render, 0);
+    } else if(evt === 'SIGNED_OUT'){ shownUserId = null; setTimeout(render, 0); }
+  });
   render();
 })();
