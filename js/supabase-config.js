@@ -5,4 +5,4 @@
    prikazuje (ne uključujte CAPTCHA u Supabase-u pre nego što se ovde upiše ključ i objavi sajt). */
 const SUPABASE_URL = 'https://iyyythycaulhdjzhmqzo.supabase.co';
 const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_0bLcLq9q5t5h3oPOvLjM4Q_IkUylYbw';
-const TURNSTILE_SITE_KEY = '';   // npr. '0x4AAAAAAA...' (javni site key iz Cloudflare Turnstile widget-a)
+const TURNSTILE_SITE_KEY = '0x4AAAAAAGoJBeyq3iFk-8OE';   // npr. '0x4AAAAAAA...' (javni site key iz Cloudflare Turnstile widget-a)

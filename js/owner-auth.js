@@ -160,15 +160,15 @@ function ownerLoginFlow(container, opts){
   }
 }
 
-// Stari pozivi (moj-nalog, izmena profila): prijava e-adresom i lozinkom ili Google nalogom; kod iz e-pošte ostaje kao rezerva.
+// Stari pozivi (moj-nalog, izmena profila): prijava e-adresom i lozinkom ili Google nalogom; (kod iz e-pošte ostaje samo za admin).
 // Registracija nije ovde: nov nalog se pravi uz konkretnu ordinaciju (Ovo je moja ordinacija / Nova ordinacija).
 function renderLoginForm(container, redirectPath, intro){
   if(typeof ownerAccountFlow === 'function') ownerAccountFlow(container, {mode:'login', allowRegister:false, redirectPath, intro});
-  else ownerLoginFlow(container, {redirectPath, intro});
+  else container.textContent = 'Prijava trenutno nije dostupna.';
 }
 
 /* ================================================================ lozinka i Google nalog
-   Prijava: e-adresa + lozinka (min. 8 znakova) ili Google nalog; kod iz e-pošte ostaje rezerva (ownerLoginFlow).
+   Prijava: e-adresa + lozinka (min. 8 znakova) ili Google nalog; kod iz e-pošte (ownerLoginFlow) koristi samo admin.
    Registracija e-adresom šalje link za potvrdu; Supabase ne daje sesiju dok e-adresa nije potvrđena, a baza dodatno
    odbija preuzimanje ordinacije za nalog bez email_confirmed_at. Google nalog je već potvrđen. Tajnih ključeva nema u klijentu;
    Turnstile token se prosleđuje Supabase Auth-u (captchaToken). */
@@ -317,7 +317,6 @@ function ownerAccountFlow(container, opts){
   const passHint = el('span', {class:'hint'});
   const submitBtn = el('button', {type:'submit', class:'btn btn-primary btn-block'});
   const forgot = el('button', {type:'button', class:'oa-link'}, 'Zaboravljena lozinka?');
-  const otp = el('button', {type:'button', class:'oa-link'}, 'Prijavi se kodom iz e-pošte');
   const capBox = el('div', {class:'ts-wrap'});
   const cap = mountCaptcha(capBox);
 
@@ -330,7 +329,7 @@ function ownerAccountFlow(container, opts){
   root.appendChild(el('div', {class:'oa-or'}, el('span', {}, 'ili')));
   root.appendChild(form);
   root.appendChild(msg);
-  root.appendChild(el('div', {class:'oa-links'}, [forgot, otp]));
+  root.appendChild(el('div', {class:'oa-links'}, [forgot]));
 
   function applyMode(){
     const reg = mode === 'register';
@@ -375,13 +374,6 @@ function ownerAccountFlow(container, opts){
     forgot.disabled = false;
     if(!r.ok){ bad(r.error); return; }
     good('Ako nalog sa tom e-adresom postoji, poslali smo link za novu lozinku. Proverite i neželjenu poštu.');
-  });
-
-  otp.addEventListener('click', () => {
-    if(typeof opts.beforeAuth === 'function' && opts.beforeAuth() === false) return;
-    if(opts.requireAttest && !checksOk()) return;
-    save();
-    ownerLoginFlow(container, {redirectPath, intro: 'Poslaćemo vam kod za prijavu na e-adresu. Lozinka nije potrebna.', onVerified: opts.onSignedIn});
   });
 
   function confirmSent(email){
