@@ -1527,3 +1527,7 @@ body:has(.adm-upd) .site-header{top:var(--adm-upd-h,0)}
 .nc-coords-prev.is-ok{color:var(--navy);}
 .nc-coords-prev.is-bad{color:var(--closed);font-weight:600;}
 .nc-edit .camp-actions{margin:8px 0;}
+
+/* Nove ordinacije: stanje potvrde vlasnika */
+.nc-owner{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0;}
+.nc-owner-note{font-size:13.5px;color:var(--muted);overflow-wrap:anywhere;}
