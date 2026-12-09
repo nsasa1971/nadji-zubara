@@ -66,6 +66,9 @@
   // upisuje ga samo ako je i dalje najnoviji; stariji pozivi se odbacuju, pa nema dupliranih kartica.
   let renderSeq = 0;
   let preauthChecked = '';
+  let autoLinkedNew = false;
+  // povratak sa linka „Zaboravljena lozinka“: korisnik je prijavljen, ali prvo bira novu lozinku
+  let recovery = typeof SB_RECOVERY_LINK !== 'undefined' && SB_RECOVERY_LINK;
   async function render(){
     const seq = ++renderSeq;
     const out = document.createDocumentFragment();
@@ -76,7 +79,16 @@
     if(!user){
       const box = el('div', {class:'info-card'}, [el('h3', {}, 'Prijava'), el('div', {id:'loginBox'})]);
       out.appendChild(box);
-      renderLoginForm(box.querySelector('#loginBox'), 'moj-nalog.html', 'Unesite e-adresu — poslaćemo vam link za prijavu. Lozinka nije potrebna.');
+      renderLoginForm(box.querySelector('#loginBox'), 'moj-nalog.html', 'Prijavite se e-adresom i lozinkom ili Google nalogom.');
+      box.appendChild(el('p', {style:'margin:18px 0 0;font-size:14px;color:var(--muted);'}, ['Nemate nalog? Nalog se pravi uz ordinaciju: ',
+        el('a', {href:'pretraga.html'}, 'pronađite svoju ordinaciju'), ' i kliknite „Ovo je moja ordinacija“, ili ', el('a', {href:'dodaj-ordinaciju.html'}, 'dodajte novu ordinaciju'), '.']));
+      commit();
+      return;
+    }
+    if(recovery){
+      const box = el('div', {class:'info-card'}, [el('h3', {}, 'Nova lozinka'), el('div', {id:'npBox'})]);
+      out.appendChild(box);
+      ownerSetPasswordForm(box.querySelector('#npBox'), () => { recovery = false; history.replaceState(null, '', location.pathname); setTimeout(render, 900); });
       commit();
       return;
     }
@@ -95,6 +107,16 @@
         if(!r.error && r.data && Array.isArray(r.data.claimed)) autoLinked = r.data.claimed;
         if(r.error) preauthChecked = '';
       }catch(e){ preauthChecked = ''; }
+      if(seq !== renderSeq) return;
+    }
+    // nova ordinacija objavljena posle prijave sa izjavom o ovlašćenju (migracija 130) povezuje se sa potvrđenom e-adresom
+    if(!autoLinkedNew){
+      autoLinkedNew = true;
+      try{
+        const r2 = await sb.rpc('claim_new_clinics_by_email');
+        if(!r2.error && r2.data && Array.isArray(r2.data.claimed)) autoLinked = autoLinked.concat(r2.data.claimed);
+        if(r2.error) autoLinkedNew = false;
+      }catch(e){ autoLinkedNew = false; }
       if(seq !== renderSeq) return;
     }
     const { data, error } = await sb.from('claims')
@@ -116,6 +138,9 @@
     commit();
   }
 
-  if(sb) sb.auth.onAuthStateChange((evt) => { if(evt === 'SIGNED_IN') setTimeout(render, 0); });
+  if(sb) sb.auth.onAuthStateChange((evt) => {
+    if(evt === 'PASSWORD_RECOVERY'){ recovery = true; setTimeout(render, 0); }
+    else if(evt === 'SIGNED_IN' || evt === 'SIGNED_OUT') setTimeout(render, 0);
+  });
   render();
 })();

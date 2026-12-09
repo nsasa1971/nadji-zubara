@@ -114,18 +114,36 @@
         <div class="form-field">
           <label for="f-telefon">Javni telefon ordinacije *</label>
           <input id="f-telefon" type="tel" name="telefon" required maxlength="40" autocomplete="tel" placeholder="Npr. 011 123 4567">
-          <span class="hint">Na ovaj broj ćemo vas pozvati radi provere.</span>
-        </div>
-        <div class="form-field">
-          <label for="f-email">E-adresa za kontakt *</label>
-          <input id="f-email" type="email" name="email" required maxlength="160" autocomplete="email" placeholder="vas@email.com">
-          <span class="hint">Ne prikazuje se javno.</span>
+          <span class="hint">Prikazuje se javno na stranici ordinacije.</span>
         </div>
         <div class="form-field full">
           <label for="f-osoba">Osoba za kontakt *</label>
           <input id="f-osoba" type="text" name="kontakt_osoba" required maxlength="100" autocomplete="name" placeholder="Ime i prezime">
         </div>
       </div>
+
+
+      <fieldset class="acct-set" id="acctSet">
+        <legend>Vaš nalog</legend>
+        <p class="acct-note">Nalog vam služi da posle objave sami uređujete profil. Na e-adresu šaljemo link za potvrdu.</p>
+        <p class="acct-signed" id="acctSigned" hidden></p>
+        <div id="acctNew">
+          <button type="button" class="oa-google" id="gBtn"><span class="oa-g" id="gIco" aria-hidden="true"></span><span>Nastavi sa Google nalogom</span></button>
+          <div class="oa-or"><span>ili e-adresom i lozinkom</span></div>
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="f-email">E-adresa *</label>
+              <input id="f-email" type="email" name="email" maxlength="160" autocomplete="email" placeholder="vas@email.com">
+              <span class="hint">Ne prikazuje se javno.</span>
+            </div>
+            <div class="form-field">
+              <label for="f-lozinka">Lozinka *</label>
+              <input id="f-lozinka" type="password" maxlength="72" autocomplete="new-password" placeholder="Najmanje 8 znakova">
+            </div>
+          </div>
+          <div class="ts-wrap" id="tsBox"></div>
+        </div>
+      </fieldset>
 
       <div class="plus-fields" id="plusFields">
         <h2 class="plus-title">Podaci za Profil+</h2>
@@ -172,6 +190,9 @@
       </div>
 
       <div style="margin-top:20px;">
+        <label class="terms-checkbox"><input type="checkbox" id="f-ovlascen"> <span>Potvrđujem da sam ovlašćen da zastupam ovu ordinaciju i da su podaci tačni. *</span></label>
+      </div>
+      <div style="margin-top:12px;">
         <label class="terms-checkbox"><input type="checkbox" name="saglasnost" value="da" required> <span>Saglasan/saglasna sam da Nađi Zubara koristi ove podatke da proveri i obradi zahtev, u skladu sa <a href="privatnost.html" target="_blank" rel="noopener">politikom privatnosti</a>. *</span></label>
       </div>
       <p class="form-err" id="formErr" role="alert" hidden></p>
@@ -184,8 +205,9 @@
     <section class="success-box add-result" id="addResult" hidden aria-live="polite" tabindex="-1">
       <div class="icon-circle"><span data-icon="check"></span></div>
       <h2>Hvala, primili smo zahtev.</h2>
-      <p>Podatke ćemo proveriti pozivom na broj telefona koji ste upisali i zatim dodati ordinaciju u imenik.</p>
-      <p id="resPlus" hidden>Kada ordinaciju dodamo, otvorite njenu stranicu, izaberite „Ovo je moja ordinacija“ i potvrdite profil. Tada dobijate 6 meseci Profila+ besplatno.</p>
+      <p>Pregledaćemo zahtev i zatim dodati ordinaciju u imenik.</p>
+      <div class="res-acct" id="resAcct" role="status"></div>
+      <p id="resPlus" hidden>Kada ordinaciju dodamo, prijavite se u <a href="moj-nalog.html">Moj nalog</a> sa istom e-adresom (ili Google nalogom) i ordinacija je odmah vaša za uređivanje. Prvih 6 meseci Profila+ teče od tada.</p>
       <h3 class="res-h">Pregled vaše stranice</h3>
       <p>Ovako će vaša stranica izgledati posle provere. Još nije objavljena i ne pojavljuje se u pretrazi.</p>
       <a class="btn btn-primary" id="resOpen" href="#">Otvorite pregled</a>
@@ -256,7 +278,11 @@
   </div>
 </footer>
 <script src="js/safe.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js" integrity="sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK" crossorigin="anonymous"></script>
 <script src="js/supabase-config.js"></script>
+<script src="js/supabase-client.js"></script>
+<script src="js/turnstile.js"></script>
+<script src="js/owner-auth.js"></script>
 <script src="js/new-clinics.js"></script>
 <script src="js/dodaj-ordinaciju.js" defer></script>
 <script src="js/icons.js"></script>
