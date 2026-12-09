@@ -188,6 +188,8 @@ function ownerIntentLoad(){
 }
 function ownerIntentClear(){ try{ localStorage.removeItem(OWNER_INTENT_KEY); }catch(e){} }
 
+function scrollToEl(n){ try{ if(n && n.scrollIntoView) n.scrollIntoView({behavior:'smooth', block:'start'}); }catch(e){ try{ n.scrollIntoView(); }catch(e2){} } }
+
 const OwnerAuth = (function(){
   const abs = path => new URL(path, location.href).href;
 
@@ -395,6 +397,7 @@ function ownerAccountFlow(container, opts){
       timer = setInterval(() => { left--; if(left <= 0){ clearInterval(timer); resend.disabled = false; resend.textContent = 'Pošalji link ponovo'; } else resend.textContent = 'Pošalji link ponovo (' + left + ' s)'; }, 1000);
       resend.textContent = 'Pošalji link ponovo (60 s)'; }
     cool();
+    scrollToEl(root.firstChild);
     resend.addEventListener('click', async () => {
       resend.disabled = true; m2.className = 'oa-msg'; m2.textContent = '';
       const r = await OwnerAuth.resendConfirm(email, redirectPath, cap2);

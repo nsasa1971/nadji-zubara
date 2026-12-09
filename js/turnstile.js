@@ -1,6 +1,6 @@
 /* Cloudflare Turnstile (besplatan CAPTCHA) za prijavu i registraciju.
    Koristi se SAMO javni site key (TURNSTILE_SITE_KEY u js/supabase-config.js). Token ne proveravamo mi: šalje se Supabase Auth-u
-   (opcija captchaToken), a on ga proverava tajnim ključem koji stoji samo u Supabase panelu. Bez site key-a widget se ne prikazuje.
+   (opcija captchaToken), a on ga proverava tajnim ključem koji stoji samo u Supabase panelu. Bez site key-a widget se ne prikazuje. appearance 'interaction-only': widget je nevidljiv dok Cloudflare ne zatraži radnju korisnika.
    Zavisi od: safe.js (el). */
 const TS = (function(){
   const SRC = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
@@ -32,7 +32,7 @@ const TS = (function(){
     function flush(err){ waiters.splice(0).forEach(w => err ? w.rej(err) : w.res(tok)); }
     load().then(() => {
       id = window.turnstile.render(box, {
-        sitekey: TURNSTILE_SITE_KEY, size:'flexible', theme:'light', 'refresh-expired':'auto',
+        sitekey: TURNSTILE_SITE_KEY, size:'flexible', theme:'light', appearance:'interaction-only', 'refresh-expired':'auto',
         callback: t => { tok = t; failed = false; flush(); },
         'expired-callback': () => { tok = null; },
         'error-callback': () => { tok = null; failed = true; flush(new Error('captcha_error')); }

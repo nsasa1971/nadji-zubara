@@ -99,7 +99,29 @@
       var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-outline-navy'; b.textContent = btnLabel;
       b.addEventListener('click', onBtn); box.appendChild(b);
     }
+    try{ box.scrollIntoView({behavior:'smooth', block:'start'}); }catch(e){}
     return box;
+  }
+
+  // poruka "Poslali smo vam link" + Pošalji link ponovo (nova provera, razmak 60 s)
+  function sentMsg(email, pw){
+    var box = acctMsg('Poslali smo vam link za potvrdu e-adrese na ' + email + '. Dok je ne potvrdite, nalog ne može da preuzme ordinaciju. Proverite i neželjenu poštu.', false);
+    var h = document.createElement('p'); h.textContent = 'Poslali smo vam link za potvrdu e-adrese'; h.style.cssText = 'font-weight:700;margin:0 0 6px;'; box.insertBefore(h, box.firstChild);
+    var holder = document.createElement('div'); holder.className = 'ts-wrap'; box.appendChild(holder);
+    var capw = TS.mount(holder);
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn-outline-navy'; box.appendChild(b);
+    var note = document.createElement('p'); note.setAttribute('role', 'status'); note.style.margin = '8px 0 0'; box.appendChild(note);
+    var left = 60, t = null;
+    function cool(){ left = 60; b.disabled = true; clearInterval(t); b.textContent = 'Pošalji link ponovo (60 s)';
+      t = setInterval(function(){ left--; if(left <= 0){ clearInterval(t); b.disabled = false; b.textContent = 'Pošalji link ponovo'; } else b.textContent = 'Pošalji link ponovo (' + left + ' s)'; }, 1000); }
+    cool();
+    b.addEventListener('click', function(){
+      b.disabled = true; note.className = ''; note.textContent = '';
+      OwnerAuth.resendConfirm(email, 'moj-nalog.html', capw).then(function(r){
+        if(!r.ok){ note.className = 'oa-err'; note.textContent = r.error; b.disabled = false; return; }
+        note.textContent = 'Poslali smo novi link.'; cool();
+      });
+    });
   }
 
   // pravi nalog posle uspešnog slanja zahteva; capw = objekat sa token()/reset() (prvi put: token dobijen pre slanja)
@@ -107,7 +129,7 @@
     acctMsg('Pravimo nalog…', false);
     OwnerAuth.signUp(email, pw, 'moj-nalog.html', capw).then(function(r){
       if(r.ok){
-        acctMsg('Poslali smo vam link za potvrdu e-adrese na ' + email + '. Dok je ne potvrdite, nalog ne može da preuzme ordinaciju. Proverite i neželjenu poštu.', false); return;
+        sentMsg(email, pw); return;
       }
       if(r.exists){
         acctMsg('Ova e-adresa već ima nalog. Kada ordinaciju dodamo, prijavite se u Moj nalog i ona će biti na vašem nalogu.', false); return;
