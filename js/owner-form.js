@@ -25,6 +25,7 @@
   function errorText(error){
     const m = (error && error.message) || '';
     for(const k in ERRORS) if(m.indexOf(k) >= 0) return ERRORS[k];
+    if(/profile_description_clean/.test(m)) return 'Opis nije sačuvan: ne sme sadržati web adresu, e-adresu ni broj telefona.';
     if(/profile_price_list_valid/.test(m)) return 'Cenovnik nije sačuvan: svaki naziv sme imati najviše 80 znakova i ne sme sadržati web adresu, e-adresu ni broj telefona, a cena mora biti ceo broj od 0 do 10.000.000 (ili prazno za „na upit“). Najviše 100 stavki.';
     if(/profile_custom_services_valid/.test(m)) return 'Druge usluge nisu sačuvane: najviše 10 usluga, svaka do 60 znakova, bez web adresa, e-adresa i brojeva telefona.';
     if(/cannot cast|invalid input syntax|jsonb/i.test(m)) return 'Cena mora biti ceo broj od 0 do 10.000.000 (ili ostavite prazno za „na upit“).';
@@ -55,6 +56,17 @@
   const PRICE_CATS = (typeof PF !== 'undefined' && PF.PRICE_CATEGORIES) ? PF.PRICE_CATEGORIES : ['Opšta stomatologija','Dečja stomatologija','Ortodoncija','Protetika','Hirurgija','Implantologija','Parodontologija','Endodoncija','Estetska stomatologija','Preventiva i higijena','Ostalo'];
   const MAX_PRICE_ITEMS = 100, MAX_CUSTOM = 10;
   const CONTACT_RE = /https?:|www\.|\.(com|rs|net|org|info|biz|eu|co|me|io|app|shop|online|site)(\b|\/)/i;
+  // Opis (do 1000 znakova): bez linka, e-adrese i broja telefona (isto pravilo kao clean_free_text u bazi: godine i datumi su dozvoljeni).
+  // Vraća poruku na srpskom ili '' kad je opis u redu.
+  function descriptionProblem(t){
+    if(t.indexOf('@') >= 0) return 'Opis ne sme sadržati e-adresu.';
+    if(CONTACT_RE.test(t)) return 'Opis ne sme sadržati web adresu (link). Sajt upišite u polje „Sajt“.';
+    const masked = t.replace(/\b[0-9]{1,2}[./-][0-9]{1,2}[./-](19|20)[0-9]{2}\.?/g, ' ')
+                    .replace(/\b(19|20)[0-9]{2}-[0-9]{1,2}-[0-9]{1,2}\b/g, ' ')
+                    .replace(/\b(19|20)[0-9]{2}\s?[-–—]\s?((19|20)[0-9]{2}|[0-9]{2})\b/g, ' ');
+    if(/[0-9][0-9 ./()-]{5,}[0-9]/.test(masked)) return 'Opis ne sme sadržati broj telefona. Telefone upišite u polje „Telefoni“. Godine i datumi su u redu.';
+    return '';
+  }
   function cleanText(t){ return !CONTACT_RE.test(t) && t.indexOf('@') < 0 && t.replace(/\D/g, '').length < 6; }
   // "3.000", "3000", "3 000 din", "3.000,00" -> 3000; prazno -> null (na upit); sve ostalo je neispravno
   function parsePrice(raw){
@@ -224,7 +236,7 @@
       card('Telefoni', [phoneBox, addPhoneBtn, el('p', {class:'of-note'}, 'Do 3 broja.')]),
       card('Radno vreme', [el('div', {class:'of-grid2'}, hoursRows), el('p', {class:'of-note'}, 'Slobodan tekst do 60 znakova po danu. Prazno polje = nije navedeno.')]),
       card('Usluge', [svcWrap, el('h4', {class:'of-h4'}, 'Druge usluge'), customBox, addCustomBtn, el('p', {class:'of-note'}, 'Do 10 usluga, do 60 znakova. Bez web adresa, e-adresa i telefona. Prikazuju se na profilu uz ostale usluge.')]),
-      card('Kratak opis', [desc, counter]),
+      card('Kratak opis', [desc, counter, el('p', {class:'of-note'}, 'Do 1000 znakova. Bez web adresa, e-adresa i brojeva telefona (sajt i telefone upisujete u posebna polja). Godine i datumi su u redu.')]),
       card('Sajt i društvene mreže', [field('Sajt ordinacije', web, 'Samo adrese koje počinju sa http:// ili https://'), el('div', {class:'of-grid2'}, socRows)]),
       el('div', {class:'of-savebar'}, [saveBtn, msg])
     ]);
@@ -255,6 +267,8 @@
       // opis
       const description = desc.value.trim();
       if(description.length > 1000){ showMsg(msg, 'Opis je predugačak (najviše 1000 znakova).', false); return; }
+      const descProblem = descriptionProblem(description);
+      if(descProblem){ showMsg(msg, descProblem, false); desc.focus(); return; }
       // sajt, mreže
       const website = web.value.trim();
       if(website && !validUrl(website)){ showMsg(msg, 'Sajt mora biti ispravna http:// ili https:// adresa.', false); return; }
