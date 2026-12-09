@@ -177,6 +177,7 @@
     // usluge
     const chosen = new Set(prof.services || []);
     const svcBoxes = [];
+    const svcIconEl = key => { const i = el('span', {class:'of-svc-ic', 'aria-hidden':'true'}); i.innerHTML = serviceIcon(key); return i; };   // statična ikona iz icons.js
     const svcWrap = el('div', {class:'of-svc-list'}, SERVICE_CATALOG.map(cat => {
       const catCb = el('input', {type:'checkbox'}); catCb.value = cat.key; catCb.checked = chosen.has(cat.key);
       svcBoxes.push(catCb);
@@ -185,7 +186,7 @@
         return el('label', {class:'of-check'}, [cb, el('span', {}, s.name)]);
       });
       return el('div', {class:'of-svc'}, [
-        el('label', {class:'of-check of-check-cat'}, [catCb, el('span', {}, cat.name)]),
+        el('label', {class:'of-check of-check-cat'}, [catCb, svcIconEl(cat.key), el('span', {}, cat.name)]),
         el('div', {class:'of-svc-subs'}, subs)
       ]);
     }));

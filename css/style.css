@@ -1272,6 +1272,8 @@ a.tag-link:hover,a.tag-link:focus-visible{background:var(--primary-light);border
 .of-app input[type=checkbox]{width:20px;height:20px;min-height:0;flex:none;accent-color:var(--primary-dark);cursor:pointer;margin:0;}
 .of-check{display:flex;gap:10px;align-items:center;font-size:14.5px;cursor:pointer;line-height:1.35;}
 .of-check-cat{font-weight:700;color:var(--navy);}
+.of-svc-ic{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;background:var(--primary-light);color:var(--primary-dark);flex-shrink:0;}
+.of-svc-ic svg{width:20px;height:20px;}
 .of-od{font-weight:600;font-size:14px;white-space:nowrap;}
 /* mreže */
 .of-grid2{display:grid;grid-template-columns:1fr 1fr;gap:4px 18px;}
