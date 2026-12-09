@@ -131,7 +131,7 @@
       const tel = telHref(info.phone);
       const kids = [
         el('div', {style:'display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap;'}, [
-          el('div', {}, [el('strong', {}, info.name), el('div', {style:'color:var(--muted);font-size:14px;'}, info.address)]), chip(lbl, cls)]),
+          el('div', {}, [el('strong', {}, info.name), el('div', {style:'color:var(--muted);font-size:14px;'}, info.address)]), el('div', {style:'display:flex;gap:6px;flex-wrap:wrap;'}, [newChip('claims', c.requested_at), chip(lbl, cls)].filter(Boolean))]),
         tel ? el('a', {class:'btn btn-primary adm-call', href:tel}, '☎ Pozovi ' + info.phone) : null,
         row('Broj iz imenika (zovem)', tel ? el('a', {href:tel}, info.phone) : (info.phone || 'Nema broja'), true),
         row('Kod za proveru', c.verification_code, true),
@@ -199,7 +199,7 @@
       const kids = [
         el('div', {style:'display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap;'}, [
           el('div', {}, [el('strong', {}, (FIELD[c.field] || c.field) + ' — ' + info.name), el('div', {style:'color:var(--muted);font-size:14px;'}, info.address)]),
-          chip(c.owner_verified ? 'Vlasnik verifikovan' : 'Vlasnik NIJE verifikovan', c.owner_verified ? 'chip-open' : 'chip-closed')]),
+          el('div', {style:'display:flex;gap:6px;flex-wrap:wrap;'}, [newChip('changes', c.created_at), chip(c.owner_verified ? 'Vlasnik verifikovan' : 'Vlasnik NIJE verifikovan', c.owner_verified ? 'chip-open' : 'chip-closed')].filter(Boolean))]),
         row('Podnosilac', c.email || ''), row('Poslato', fmtDate(c.created_at))
       ];
       if(c.field === 'name' || c.field === 'address'){
@@ -663,7 +663,7 @@
     ].filter(Boolean);
     const head = el('div', {class:'camp-head'}, [
       el('div', {}, [el('strong', {}, n.naziv), el('div', {class:'camp-addr'}, n.adresa + ', ' + n.grad), el('div', {class:'camp-last'}, 'Prijavljeno: ' + fmtDate(n.created_at))]),
-      el('div', {class:'camp-chips-row'}, [chip(st[0], st[1]), chip(NC_PAKET[n.paket] || n.paket, 'chip-open')])
+      el('div', {class:'camp-chips-row'}, [newChip('newc', n.created_at), chip(st[0], st[1]), chip(NC_PAKET[n.paket] || n.paket, 'chip-open')].filter(Boolean))
     ]);
     const noLoc = (n.lat == null || n.lng == null) ? el('div', {class:'nc-warn', role:'status'}, '⚠ Nema lokacije na mapi') : null;
     const msg = el('span', {class:'camp-saved', role:'status'});
@@ -984,6 +984,24 @@
 
   /* ------------------------------------------------- brojači, naslov i osvežavanje */
   const NAV = [['overview','Pregled','target'],['claims','Zahtevi','phone'],['changes','Izmene','info'],['profiles','Profili','building'],['campaign','Kampanja','flag'],['newc','Nove','pin'],['stats','Posete','list']];
+  /* "Novo": stavka koja je stigla posle mog poslednjeg ulaska u taj tab (pamti se u ovom pregledaču). Osnova se postavlja pri
+     ulasku u tab i ne menja se dok sam u njemu (filter, radnja), pa oznake ostaju do izlaska. Prvi ulazak: ništa nije "Novo". */
+  const SEEN_KEY = 'nz_admin_seen';
+  const seenBase = {};
+  let lastTab = null;
+  function enterTab(k){
+    let seen = {};
+    try{ seen = JSON.parse(localStorage.getItem(SEEN_KEY) || '{}') || {}; }catch(e){}
+    const now = Date.now();
+    seenBase[k] = typeof seen[k] === 'number' ? seen[k] : now;
+    seen[k] = now;
+    try{ localStorage.setItem(SEEN_KEY, JSON.stringify(seen)); }catch(e){}
+  }
+  function isNewItem(k, when){
+    const t = when ? new Date(when).getTime() : NaN;
+    return !!(seenBase[k] && t && t > seenBase[k]);
+  }
+  function newChip(k, when){ return isNewItem(k, when) ? el('span', {class:'chip chip-new'}, 'Novo') : null; }
   function pendingTotal(){ return counts.claims + counts.changes + (counts.newc || 0); }
   function updateTitle(){ document.title = pendingTotal() > 0 ? '(' + pendingTotal() + ') Admin' : 'Admin'; }
   function badgeFor(k){ return k === 'claims' ? counts.claims : k === 'changes' ? counts.changes : k === 'profiles' ? counts.expiring : k === 'campaign' ? (counts.due || 0) : k === 'newc' ? (counts.newc || 0) : 0; }
@@ -1184,6 +1202,7 @@
     }));
     app.appendChild(nav);
     updateBadges();
+    if(lastTab !== tab){ enterTab(tab); lastTab = tab; }
     const view = tab === 'overview' ? viewOverview : tab === 'claims' ? viewClaims : tab === 'changes' ? viewChanges : tab === 'campaign' ? viewCampaign : tab === 'newc' ? viewNewClinics : tab === 'stats' ? viewStats : viewProfiles;
     const nodes = await view();
     if(seq !== renderSeq) return;
