@@ -40,7 +40,10 @@
     clinic_not_published:'Ordinacija nije objavljena (potvrda vlasnika je moguća samo za objavljene nove ordinacije).',
     already_verified:'Ordinacija već ima potvrđenog vlasnika.',
     preauth_not_found:'Za ovu ordinaciju nema odobrenog vlasnika.',
-    invalid_range:'Neispravan period (početak mora biti pre kraja).'
+    invalid_range:'Neispravan period (početak mora biti pre kraja).',
+    newer_edit_exists:'Za ovo polje postoji novija izmena vlasnika. Prvo vratite nju.',
+    revert_invalid:'Prethodna vrednost više ne prolazi današnja pravila (npr. sadrži link ili telefon), pa se ne može vratiti. Ispravite je ručno.',
+    no_profile:'Profil ove ordinacije više ne postoji.'
   };
   function errText(error){
     const m = (error && error.message) || '';
@@ -240,6 +243,59 @@
       ]));
       out.push(el('div', {class:'info-card'}, kids));
     });
+    (await ownerEditsSection()).forEach(n => out.push(n));
+    return out;
+  }
+
+  /* -------------------------------------------- izmene vlasnika koje su odmah objavljene (migracija 130) */
+  const EDIT_FIELD = {phones:'Telefoni', website:'Sajt', description:'Opis', services:'Usluge', custom_services:'Druge usluge', hours:'Radno vreme', socials:'Društvene mreže', price_list:'Cenovnik'};
+  const DAY_SHORT = {mon:'pon', tue:'uto', wed:'sre', thu:'čet', fri:'pet', sat:'sub', sun:'ned'};
+  function fmtEdit(field, v){
+    if(v == null || v === '') return '— (prazno)';
+    if(typeof v === 'string') return v;
+    if(field === 'hours' && typeof v === 'object' && !Array.isArray(v)){
+      const t = Object.keys(DAY_SHORT).filter(k => k in v).map(k => DAY_SHORT[k] + ' ' + (v[k] || 'zatvoreno')).join(', ');
+      return t || '— (prazno)';
+    }
+    if(field === 'socials' && typeof v === 'object' && !Array.isArray(v)) return Object.keys(v).map(k => k + ': ' + v[k]).join(', ') || '— (prazno)';
+    if(field === 'price_list' && Array.isArray(v)){
+      if(!v.length) return '— (prazno)';
+      return v.length + ' stavki: ' + v.slice(0, 6).map(i => (i && i.naziv ? i.naziv : '?') + (i && i.cena != null ? ' ' + i.cena : '')).join(', ') + (v.length > 6 ? ' …' : '');
+    }
+    if(Array.isArray(v)) return v.length ? v.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(', ') : '— (prazno)';
+    const j = JSON.stringify(v);
+    return j.length > 300 ? j.slice(0, 300) + '…' : j;
+  }
+  async function ownerEditsSection(){
+    const out = [el('h2', {class:'adm-h2', style:'margin:28px 0 6px;font-size:19px;'}, 'Izmene vlasnika (već objavljeno)'),
+      el('p', {class:'adm-hint', style:'margin:0 0 12px;'}, 'Telefon, sajt, opis, usluge, radno vreme, mreže i cenovnik vlasnik menja sam i izmena je odmah javna. Ovde možete da je vratite jednim klikom. Naziv, adresa, tim, slike, logo i naslovna i dalje idu na odobrenje.')];
+    const { data, error } = await sb.rpc('admin_list_owner_edits', {p_limit: 60});
+    if(error){
+      const missing = error.code === 'PGRST202' || /could not find the function/i.test(error.message || '');
+      out.push(el('div', {class:'info-card'}, missing ? 'Istorija izmena nije dostupna dok se ne primeni migracija 130.' : errText(error)));
+      return out;
+    }
+    if(!data.length){ out.push(el('div', {class:'info-card'}, 'Još nema izmena koje su vlasnici sami objavili.')); return out; }
+    data.forEach(e => {
+      const info = clinicInfo(e.clinic_id);
+      const kids = [
+        el('div', {style:'display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap;'}, [
+          el('div', {}, [el('strong', {}, (EDIT_FIELD[e.field] || e.field) + ' — ' + info.name), el('div', {style:'color:var(--muted);font-size:14px;'}, info.address)]),
+          e.reverted_at ? chip('Vraćeno', 'chip-pending') : null].filter(Boolean)),
+        row('Nalog', e.email || ''), row('Vreme', fmtDate(e.changed_at)),
+        row('Bilo', fmtEdit(e.field, e.old_value)), row('Sada', fmtEdit(e.field, e.new_value), true)
+      ];
+      if(e.can_revert){
+        kids.push(el('div', {style:'margin-top:12px;'}, [actionBtn('Vrati', 'btn-outline-navy', async () => {
+          const r = await confirmDialog({title:'Vratiti prethodnu vrednost?', text:(EDIT_FIELD[e.field] || e.field) + ' za „' + info.name + '“ se vraća na vrednost pre ove izmene.', confirmLabel:'Vrati', noteMode:'none'});
+          if(!r.ok) return;
+          await run(() => sb.rpc('admin_revert_owner_edit', {p_id: e.id}), 'Vraćeno: ' + (EDIT_FIELD[e.field] || e.field) + ' — ' + info.name + '.');
+        })]));
+      } else if(!e.reverted_at){
+        kids.push(el('p', {class:'adm-hint', style:'margin:10px 0 0;'}, 'Postoji novija izmena ovog polja; prvo vratite nju.'));
+      }
+      out.push(el('div', {class:'info-card'}, kids));
+    });
     return out;
   }
 
@@ -373,7 +429,7 @@
   const MSG = {
     prvi: 'Poštovani,\n\n' +
       'javljamo se iz Nađi Zubara (nadjizubara.rs), imenika stomatoloških ordinacija u Srbiji. Vaša ordinacija, {naziv} ({grad}), već je upisana u imenik: {link_stranice}\n\n' +
-      'Ako su podaci tačni, ne morate ništa da radite. Ako želite da ih sami ispravite i dopunite (radno vreme, usluge, opis, cenovnik, fotografije) i dobijete oznaku „Potvrđen profil“, to možete na stranici ordinacije klikom na „Ovo je moja ordinacija“. ' +
+      'Ako su podaci tačni, ne morate ništa da radite. Ako želite da ih sami ispravite i dopunite (radno vreme, usluge, opis, cenovnik, fotografije) i dobijete oznaku „Profil vodi ordinacija“, to možete na stranici ordinacije klikom na „Ovo je moja ordinacija“. ' +
       'Prvih 6 meseci je besplatno, a zatim 500 RSD mesečno ili 5.000 RSD godišnje; osnovni prikaz ordinacije je uvek besplatan.\n\n' +
       'Slobodno nam se javite ako imate pitanja.\n\nSrdačan pozdrav,\nNađi Zubara\ninfo@nadjizubara.rs',
     podsetnik: 'Poštovani,\n\n' +
@@ -815,7 +871,7 @@
     return 'Poštovani,\n\n' +
       'javljamo se iz Nađi Zubara (nadjizubara.rs), imenika stomatoloških ordinacija u Srbiji. Stranica ordinacije ' + it.name + (it.city ? ' (' + it.city + ')' : '') +
       ' imala je ' + plural(it.views, 'pregled', 'pregleda', 'pregleda') + ' ' + periodWords(per) + ': https://nadjizubara.rs/ordinacija.html?id=' + id + '\n\n' +
-      'Ako želite da sami ispravite i dopunite podatke (radno vreme, usluge, opis, cenovnik, fotografije) i dobijete oznaku „Potvrđen profil“, profil možete da potvrdite ovde: https://nadjizubara.rs/preuzmi.html?id=' + id + '\n' +
+      'Ako želite da sami ispravite i dopunite podatke (radno vreme, usluge, opis, cenovnik, fotografije) i dobijete oznaku „Profil vodi ordinacija“, profil možete da preuzmete ovde: https://nadjizubara.rs/preuzmi.html?id=' + id + '\n' +
       'Prvih 6 meseci je besplatno, a zatim 500 RSD mesečno ili 5.000 RSD godišnje; osnovni prikaz ordinacije je uvek besplatan.\n\n' +
       'Slobodno nam se javite ako imate pitanja.\n\nSrdačan pozdrav,\nNađi Zubara\ninfo@nadjizubara.rs';
   }
@@ -967,7 +1023,7 @@
       : 'Besplatni period profila ordinacije ' + naziv + ' ističe ' + datum + '.';
     return 'Poštovani,\n\n' +
       'javljamo se iz Nađi Zubara u vezi sa profilom ordinacije ' + naziv + '. ' + uvod + '\n\n' +
-      'Ako želite da nastavite sa Profilom+ (dopunjeni podaci, cenovnik, fotografije i oznaka „Potvrđen profil“), cena je 500 RSD mesečno ili 5.000 RSD godišnje. ' +
+      'Ako želite da nastavite sa Profilom+ (dopunjeni podaci, cenovnik, fotografije i oznaka „Profil vodi ordinacija“), cena je 500 RSD mesečno ili 5.000 RSD godišnje. ' +
       'Kad nam odgovorite, poslaćemo vam uputstvo za uplatu; naplata nije automatska.\n\n' +
       'Ako ne želite da nastavite, ne morate ništa da radite: profil se vraća na osnovni prikaz (naziv, adresa i telefon), a podaci koje ste uneli ostaju sačuvani.\n\n' +
       'Hvala vam i srdačan pozdrav,\nNađi Zubara\ninfo@nadjizubara.rs';
@@ -1049,9 +1105,13 @@
     const msg = el('p', {class:'adm-hint', role:'status', style:'margin:12px 0 0;'});
     const btn = el('button', {type:'submit', class:'btn btn-primary adm-wide'}, 'Prijavi se');
     const alt = el('button', {type:'button', class:'btn btn-outline-navy adm-wide'}, 'Prijava kodom iz e-pošte');
+    const capBox = el('div', {class:'ts-wrap'});
+    const cap = mountCaptcha(capBox);   // Turnstile (samo ako je uključen u Supabase-u i upisan site key); inače bez widget-a
+    async function captchaOpt(){ try{ const t = await cap.token(); return t ? {captchaToken:t} : {}; }catch(e){ return null; } }
     const form = el('form', {novalidate:''}, [
       el('div', {class:'form-field'}, [el('label', {for:'admEmail'}, 'E-adresa'), email]),
       el('div', {class:'form-field'}, [el('label', {for:'admPw'}, 'Lozinka'), pw]),
+      capBox,
       el('div', {style:'margin-top:14px;'}, [btn]), msg
     ]);
     box.appendChild(form);
@@ -1064,7 +1124,10 @@
       const em = email.value.trim();
       if(!isValidEmailFormat(em)){ msg.textContent = 'Upišite e-adresu u polje iznad, pa ponovo izaberite „Zaboravili ste lozinku?“.'; email.focus(); return; }
       forgot.disabled = true;
-      const { error } = await sb.auth.resetPasswordForEmail(em, {redirectTo: location.origin + '/admin.html'});
+      const co = await captchaOpt();
+      if(co === null){ forgot.disabled = false; msg.textContent = 'Provera da niste robot nije uspela. Osvežite stranicu i pokušajte ponovo.'; return; }
+      const { error } = await sb.auth.resetPasswordForEmail(em, Object.assign({redirectTo: location.origin + '/admin.html'}, co));
+      cap.reset();
       forgot.disabled = false;
       if(error && (error.status === 429 || /rate|limit|too many/i.test(error.message || ''))){ msg.textContent = 'Previše pokušaja. Sačekajte malo pa pokušajte ponovo.'; return; }
       if(error && !error.status){ msg.textContent = 'Nema veze sa serverom. Pokušajte ponovo.'; return; }
@@ -1078,7 +1141,10 @@
       const em = email.value.trim();
       if(!isValidEmailFormat(em) || !pw.value){ msg.textContent = 'Unesite e-adresu i lozinku.'; return; }
       btn.disabled = true;
-      const { error } = await sb.auth.signInWithPassword({email: em, password: pw.value});
+      const co = await captchaOpt();
+      if(co === null){ btn.disabled = false; msg.textContent = 'Provera da niste robot nije uspela. Osvežite stranicu i pokušajte ponovo.'; return; }
+      const { error } = await sb.auth.signInWithPassword(co.captchaToken ? {email: em, password: pw.value, options: co} : {email: em, password: pw.value});
+      cap.reset();
       btn.disabled = false;
       if(error){
         msg.textContent = (error.status === 429 || /rate|limit|too many/i.test(error.message || ''))

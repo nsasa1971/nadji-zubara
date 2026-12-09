@@ -101,6 +101,7 @@
                 <option data-key="opste">Opšte pitanje</option>
                 <option data-key="netacan-podatak">Prijava netačnog podatka</option>
                 <option data-key="uklanjanje-profila">Uklanjanje profila</option>
+                <option data-key="zloupotreba">Prijava zloupotrebe (ordinacija je pogrešno preuzeta)</option>
                 <option data-key="saradnja">Saradnja / oglašavanje</option>
                 <option data-key="tehnicki-problem">Tehnički problem</option>
               </select>
@@ -204,6 +205,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const head = 'Ordinacija: ' + clinic.name + '\nGrad: ' + clinic.city + '\nID: ' + clinic.id + '\n\n';
     if(key === 'netacan-podatak') return head + 'Koji podatak je netačan (telefon, adresa, radno vreme...) i koja je ispravna vrednost? ';
     if(key === 'uklanjanje-profila') return head + 'Zašto tražite uklanjanje profila i da li ste vlasnik ili ovlašćeno lice ordinacije? ';
+    if(key === 'zloupotreba') return head + 'Zašto mislite da je ordinacija pogrešno preuzeta (npr. ja sam vlasnik, a profil vodi neko drugi)? ';
     return '';
   }
   function currentKey(){

@@ -1,5 +1,5 @@
 /* Statične SEO stranice (grad, opština, ordinacija): kad za ordinaciju postoji objavljen profil,
-   zamenjuje prikazani naziv, adresu i telefon. Na karticama (gradovi, opštine) dodaje i oznaku „Potvrđen profil“
+   zamenjuje prikazani naziv, adresu i telefon. Na karticama (gradovi, opštine) dodaje i oznaku „Profil vodi ordinacija“
    i, ako je odobren i javan, logo umesto inicijala (potpisani URL, jedan zahtev za sve kartice na stranici).
    Naslov, opis stranice, JSON-LD i radno vreme/sajt ostaju iz uvezenih podataka (menjaju se pri narednom
    generisanju). Nema profila ili mreže = bez promene (kartice ostaju kao statički HTML sa inicijalima).
@@ -53,9 +53,9 @@
       const row = card.querySelector('.name-row');
       if(!row || row.querySelector('.badge-verified-inline')) return;
       const b = document.createElement('span');
-      b.className = 'badge-verified-inline'; b.title = 'Potvrđen profil';
+      b.className = 'badge-verified-inline'; b.title = 'Profil vodi ordinacija';
       if(typeof ICONS !== 'undefined' && ICONS.checkCircle) b.innerHTML = ICONS.checkCircle;   // statična ikona iz icons.js
-      b.appendChild(document.createTextNode(' Potvrđen profil'));
+      b.appendChild(document.createTextNode(' Profil vodi ordinacija'));
       row.appendChild(b);
     });
     if(!PF.fetchBrand) return;

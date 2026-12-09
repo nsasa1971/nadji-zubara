@@ -1331,24 +1331,55 @@ a.tag-link:hover,a.tag-link:focus-visible{background:var(--primary-light);border
   .of-actions{flex-direction:column;align-items:stretch;}
 }
 
-/* prozor "Ovo je moja ordinacija" (js/claim-modal.js) */
-.cm-overlay{position:fixed;inset:0;z-index:1000;background:rgba(8,25,45,.62);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;}
-.cm-box{position:relative;width:100%;max-width:460px;background:#fff;border-radius:20px;padding:28px 26px 24px;box-shadow:0 24px 60px rgba(8,25,45,.35);max-height:calc(100vh - 32px);overflow:auto;}
-.cm-close{position:absolute;top:10px;right:10px;width:40px;height:40px;border-radius:50%;border:0;background:var(--bg);color:var(--navy);font-size:24px;line-height:1;cursor:pointer;}
-.cm-title{margin:0 40px 14px 0;font-size:21px;color:var(--navy);}
-.cm-clinic{background:var(--primary-light);border-radius:12px;padding:12px 14px;margin:0 0 18px;font-size:15px;}
-.cm-addr{color:var(--muted);font-size:13.5px;margin-top:2px;}
-.cm-note{margin:0;color:var(--muted);}
-.cm-result{margin:0 0 18px;line-height:1.55;}
-.cm-err{color:var(--closed);}
-.cm-actions{display:flex;gap:10px;flex-wrap:wrap;}
-.cm-box .btn{min-height:46px;justify-content:center;}
-.cm-box input[type=email],.cm-box input[type=text]{width:100%;box-sizing:border-box;min-height:48px;padding:0 14px;border:1.5px solid #D5DFDF;border-radius:12px;background:#F7FAFA;font:500 16px 'Montserrat',system-ui,sans-serif;}
-.cm-box input:focus{outline:none;border-color:var(--primary-dark);box-shadow:0 0 0 3px rgba(14,165,163,.2);background:#fff;}
-.cm-box input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--primary-dark);margin-top:2px;}
-.cm-box .form-field{display:flex;flex-direction:column;gap:6px;}
-.cm-box .form-field label{font-size:13.5px;font-weight:700;color:var(--navy);}
-@media(max-width:520px){.cm-overlay{align-items:flex-end;padding:0;}.cm-box{border-radius:20px 20px 0 0;max-width:none;padding:24px 18px 22px;}.cm-actions .btn,.cm-box form .btn{flex:1 1 100%;}}
+/* ================= nalog vlasnika: prijava, registracija, preuzimanje (js/owner-auth.js, js/claim.js) ================= */
+.oa{display:flex;flex-direction:column;gap:14px;max-width:100%;}
+.oa-intro{margin:0;color:var(--muted);}
+.oa-checks{display:flex;flex-direction:column;gap:10px;background:var(--primary-light);border-radius:12px;padding:14px;}
+.oa-check{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;}
+.oa input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:var(--primary-dark);margin-top:1px;}
+.oa-tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--bg);border-radius:12px;padding:4px;}
+.oa-tab{min-height:44px;border:0;border-radius:9px;background:transparent;color:var(--navy);font:inherit;font-weight:700;cursor:pointer;}
+.oa-tab.active{background:#fff;box-shadow:0 1px 4px rgba(8,25,45,.15);}
+.oa-google{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;box-sizing:border-box;min-height:48px;padding:0 14px;border:1.5px solid var(--border);border-radius:12px;background:#fff;color:var(--navy);font:inherit;font-weight:700;cursor:pointer;}
+.oa-google:hover{border-color:var(--primary-dark);}
+.oa-google:disabled{opacity:.6;cursor:default;}
+.oa-g{display:inline-flex;}
+.oa-or{display:flex;align-items:center;gap:12px;color:var(--muted);font-size:13.5px;}
+.oa-or::before,.oa-or::after{content:"";flex:1;height:1px;background:var(--border);}
+.oa-form{display:flex;flex-direction:column;gap:14px;}
+.oa .form-field,.oa-form .form-field{display:flex;flex-direction:column;gap:6px;}
+.oa .form-field label,.oa-form .form-field label{font-size:13.5px;font-weight:700;color:var(--navy);}
+.oa input[type=email],.oa input[type=password],.oa input[type=text],.oa-form input[type=password]{width:100%;box-sizing:border-box;min-height:48px;padding:0 14px;border:1.5px solid var(--border);border-radius:12px;font:inherit;background:#fff;}
+.oa input:focus,.oa-form input:focus{outline:none;border-color:var(--primary-dark);box-shadow:0 0 0 3px rgba(14,165,163,.2);}
+.oa-msg{margin:0;font-size:14px;overflow-wrap:anywhere;}
+.oa-msg:empty{display:none;}
+.oa-err{color:var(--closed);}
+.oa-ok{color:#15803D;}
+.oa-links{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;}
+.oa-link{background:none;border:0;padding:8px 0;color:var(--primary-dark);text-decoration:underline;cursor:pointer;font:inherit;font-size:14px;}
+.oa-link[hidden]{display:none;}
+.oa-sent{background:var(--primary-light);border-radius:12px;padding:16px;}
+.oa-sent h3{margin:0 0 8px;font-size:18px;color:var(--navy);}
+.oa-sent p{margin:0;}
+.ts-wrap{min-height:0;max-width:100%;}
+.ts-box{max-width:100%;overflow:hidden;}
+.pl-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:0 0 6px;}
+.pl-card{position:relative;display:flex;flex-direction:column;gap:6px;border:2px solid var(--border);border-radius:14px;padding:14px;cursor:pointer;background:#fff;}
+.pl-card input{position:absolute;opacity:0;pointer-events:none;}
+.pl-card:has(input:checked){border-color:var(--primary-dark);background:var(--primary-light);}
+.pl-card:has(input:focus-visible){box-shadow:0 0 0 3px rgba(14,165,163,.35);}
+.pl-name{font-weight:700;color:var(--navy);font-size:17px;}
+.pl-price{font-size:13.5px;color:var(--muted);}
+.pl-list{margin:4px 0 0;padding-left:18px;font-size:13.5px;}
+.claim-step{margin:0 0 6px;font-size:15px;font-weight:700;color:var(--navy);}
+@media(max-width:520px){.pl-grid{grid-template-columns:1fr;}}
+.acct-set{border:1px solid var(--border);border-radius:14px;padding:16px;margin:22px 0 0;min-width:0;}
+.acct-set legend{font-weight:700;color:var(--navy);padding:0 6px;}
+.acct-note{margin:0 0 14px;font-size:14px;color:var(--muted);}
+.acct-signed{margin:0 0 6px;font-size:15px;}
+.acct-set .oa-or{margin:14px 0;}
+.res-acct{margin:0 0 12px;}
+.res-acct .oa-err{color:var(--closed);}
 
 /* ================= admin kao aplikacija (admin.html): donja traka, značke, veliki brojevi ================= */
 .admin-page .page-hero,.admin-page .site-footer,.admin-page .to-top{display:none !important;}

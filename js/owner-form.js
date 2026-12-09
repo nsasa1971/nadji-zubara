@@ -777,7 +777,7 @@
     if(!user){
       const box = el('div', {class:'info-card'}, [el('h3', {}, 'Prijava'), el('div', {id:'loginBox'})]);
       app.appendChild(box);
-      renderLoginForm(box.querySelector('#loginBox'), 'izmena-profila.html?id=' + encodeURIComponent(clinicId), 'Prijavite se linkom iz e-pošte.');
+      renderLoginForm(box.querySelector('#loginBox'), 'izmena-profila.html?id=' + encodeURIComponent(clinicId), 'Prijavite se e-adresom i lozinkom ili Google nalogom.');
       return;
     }
     const { data, error } = await sb.from('claims').select('id').eq('clinic_id', clinicId).eq('status', 'verified').limit(1);
