@@ -540,7 +540,7 @@ def new_clinic_extra(c):
 
 def clinic_card(c, city_slug, slug, address):
     """Kartica ordinacije u stilu stranice pretrage (iste CSS klase: clinic-card, thumb, avatar, body, actions),
-    bez fotografije. Ceo sadržaj je statički HTML; oznaka „Potvrđen profil“ i logo se dodaju kasnije (js/seo-overlay.js)."""
+    bez fotografije. Ceo sadržaj je statički HTML; oznaka „Profil vodi ordinacija“ i logo se dodaju kasnije (js/seo-overlay.js)."""
     href = f'/{city_slug}/{slug}/'
     phone = ''
     actions = ''

@@ -429,7 +429,7 @@
   const MSG = {
     prvi: 'Poštovani,\n\n' +
       'javljamo se iz Nađi Zubara (nadjizubara.rs), imenika stomatoloških ordinacija u Srbiji. Vaša ordinacija, {naziv} ({grad}), već je upisana u imenik: {link_stranice}\n\n' +
-      'Ako su podaci tačni, ne morate ništa da radite. Ako želite da ih sami ispravite i dopunite (radno vreme, usluge, opis, cenovnik, fotografije) i dobijete oznaku „Potvrđen profil“, to možete na stranici ordinacije klikom na „Ovo je moja ordinacija“. ' +
+      'Ako su podaci tačni, ne morate ništa da radite. Ako želite da ih sami ispravite i dopunite (radno vreme, usluge, opis, cenovnik, fotografije) i dobijete oznaku „Profil vodi ordinacija“, to možete na stranici ordinacije klikom na „Ovo je moja ordinacija“. ' +
       'Prvih 6 meseci je besplatno, a zatim 500 RSD mesečno ili 5.000 RSD godišnje; osnovni prikaz ordinacije je uvek besplatan.\n\n' +
       'Slobodno nam se javite ako imate pitanja.\n\nSrdačan pozdrav,\nNađi Zubara\ninfo@nadjizubara.rs',
     podsetnik: 'Poštovani,\n\n' +
@@ -871,7 +871,7 @@
     return 'Poštovani,\n\n' +
       'javljamo se iz Nađi Zubara (nadjizubara.rs), imenika stomatoloških ordinacija u Srbiji. Stranica ordinacije ' + it.name + (it.city ? ' (' + it.city + ')' : '') +
       ' imala je ' + plural(it.views, 'pregled', 'pregleda', 'pregleda') + ' ' + periodWords(per) + ': https://nadjizubara.rs/ordinacija.html?id=' + id + '\n\n' +
-      'Ako želite da sami ispravite i dopunite podatke (radno vreme, usluge, opis, cenovnik, fotografije) i dobijete oznaku „Potvrđen profil“, profil možete da potvrdite ovde: https://nadjizubara.rs/preuzmi.html?id=' + id + '\n' +
+      'Ako želite da sami ispravite i dopunite podatke (radno vreme, usluge, opis, cenovnik, fotografije) i dobijete oznaku „Profil vodi ordinacija“, profil možete da preuzmete ovde: https://nadjizubara.rs/preuzmi.html?id=' + id + '\n' +
       'Prvih 6 meseci je besplatno, a zatim 500 RSD mesečno ili 5.000 RSD godišnje; osnovni prikaz ordinacije je uvek besplatan.\n\n' +
       'Slobodno nam se javite ako imate pitanja.\n\nSrdačan pozdrav,\nNađi Zubara\ninfo@nadjizubara.rs';
   }
@@ -1023,7 +1023,7 @@
       : 'Besplatni period profila ordinacije ' + naziv + ' ističe ' + datum + '.';
     return 'Poštovani,\n\n' +
       'javljamo se iz Nađi Zubara u vezi sa profilom ordinacije ' + naziv + '. ' + uvod + '\n\n' +
-      'Ako želite da nastavite sa Profilom+ (dopunjeni podaci, cenovnik, fotografije i oznaka „Potvrđen profil“), cena je 500 RSD mesečno ili 5.000 RSD godišnje. ' +
+      'Ako želite da nastavite sa Profilom+ (dopunjeni podaci, cenovnik, fotografije i oznaka „Profil vodi ordinacija“), cena je 500 RSD mesečno ili 5.000 RSD godišnje. ' +
       'Kad nam odgovorite, poslaćemo vam uputstvo za uplatu; naplata nije automatska.\n\n' +
       'Ako ne želite da nastavite, ne morate ništa da radite: profil se vraća na osnovni prikaz (naziv, adresa i telefon), a podaci koje ste uneli ostaju sačuvani.\n\n' +
       'Hvala vam i srdačan pozdrav,\nNađi Zubara\ninfo@nadjizubara.rs';
