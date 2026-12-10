@@ -41,6 +41,132 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 });
 
+
+/* ---------------------------------------------------------------------------------------------------------
+   Prijava za ordinacije u zaglavlju (ikonica osobe + stavke u mobilnom meniju).
+   Supabase se NE učitava pri otvaranju stranice: samo ako je sesija već sačuvana u pregledaču (tada u pauzi, posle
+   učitavanja stranice) ili kad korisnik dodirne ikonicu. Do tada je to običan link na prijavu (moj-nalog.html).
+   Ništa tajno: koristi se samo javni (publishable) ključ iz js/supabase-config.js. Admin se ovde ne pominje. */
+(function(){
+  const SB_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js';
+  const SB_SRI = 'sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK';
+  const btn = () => document.getElementById('acctBtn');
+
+  function storedSession(){
+    try{
+      for(let i = 0; i < localStorage.length; i++){
+        const k = localStorage.key(i);
+        if(/^sb-[a-z0-9]+-auth-token$/.test(k)){
+          const v = JSON.parse(localStorage.getItem(k) || 'null');
+          if(v && (v.refresh_token || v.access_token)) return true;
+        }
+      }
+    }catch(e){}
+    return false;
+  }
+  let loggedIn = storedSession();
+
+  function addScript(src, integrity){
+    return new Promise((res, rej) => {
+      const s = document.createElement('script'); s.src = src; s.async = false;
+      if(integrity){ s.integrity = integrity; s.crossOrigin = 'anonymous'; }
+      s.onload = () => res(); s.onerror = () => rej(new Error('load ' + src));
+      document.head.appendChild(s);
+    });
+  }
+  let sbPromise = null;
+  function getSb(){
+    if(sbPromise) return sbPromise;
+    sbPromise = (async () => {
+      try{
+        if(typeof sb !== 'undefined' && sb) return sb;
+        if(typeof supabase === 'undefined') await addScript(SB_CDN, SB_SRI);
+        if(typeof SUPABASE_URL === 'undefined') await addScript('/js/supabase-config.js');
+        if(typeof sb === 'undefined') await addScript('/js/supabase-client.js');
+        return (typeof sb !== 'undefined' && sb) ? sb : null;
+      }catch(e){ sbPromise = null; return null; }
+    })();
+    return sbPromise;
+  }
+
+  function paint(){
+    const b = btn(); if(!b) return;
+    const dot = document.getElementById('acctDot'), mobA = document.getElementById('mobAcct'), mobO = document.getElementById('mobOut');
+    b.setAttribute('aria-label', loggedIn ? 'Prijava za ordinacije (prijavljeni ste)' : 'Prijava za ordinacije');
+    if(dot) dot.hidden = !loggedIn;
+    if(mobA){ mobA.textContent = loggedIn ? 'Moja ordinacija' : 'Prijava za ordinacije'; mobA.setAttribute('href', loggedIn ? '#' : 'moj-nalog.html'); }
+    if(mobO) mobO.hidden = !loggedIn;
+  }
+
+  const pop = () => document.getElementById('acctPop');
+  function closePop(){ const p = pop(), b = btn(); if(p) p.hidden = true; if(b) b.setAttribute('aria-expanded', 'false'); }
+  function openPop(){ const p = pop(), b = btn(); if(p){ p.hidden = false; if(b) b.setAttribute('aria-expanded', 'true'); } }
+  function setPop(nodes){ const p = pop(); if(!p) return; p.textContent = ''; nodes.forEach(n => p.appendChild(n)); }
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; };
+
+  async function signOut(){
+    const c = await getSb();
+    try{ if(c) await c.auth.signOut(); }catch(e){}
+    loggedIn = false; paint(); closePop();
+    // stranice vlasnika (Moj nalog, izmena profila) same reaguju na SIGNED_OUT; na ostalim ostajemo gde jesmo
+  }
+  function logoutBtn(){ const b = mk('button', 'acct-pop-item', 'Odjavi se'); b.type = 'button'; b.addEventListener('click', signOut); return b; }
+
+  // "Moja ordinacija": jedna → izmena profila; više → spisak (Moj nalog); nijedna → poruka
+  async function myClinic(){
+    openPop();
+    setPop([mk('p', 'acct-pop-msg', 'Učitavanje…')]);
+    const c = await getSb();
+    if(!c){ setPop([mk('p', 'acct-pop-msg', 'Prijava trenutno nije dostupna. Pokušajte ponovo.'), logoutBtn()]); return; }
+    let session = null;
+    try{ const r = await c.auth.getSession(); session = r.data && r.data.session; }catch(e){}
+    if(!session){ loggedIn = false; paint(); location.href = '/moj-nalog.html'; return; }
+    const { data, error } = await c.from('claims').select('clinic_id').eq('status', 'verified');
+    if(error){ setPop([mk('p', 'acct-pop-msg', 'Podaci trenutno nisu dostupni. Pokušajte ponovo kasnije.'), logoutBtn()]); return; }
+    const ids = Array.from(new Set((data || []).map(r => r.clinic_id)));
+    if(ids.length === 1){ location.href = '/izmena-profila.html?id=' + encodeURIComponent(ids[0]); return; }
+    if(ids.length > 1){ location.href = '/moj-nalog.html'; return; }
+    const a = mk('a', 'acct-pop-item', 'Pronađi svoju ordinaciju'); a.href = '/pretraga.html';
+    setPop([mk('p', 'acct-pop-msg', 'Nijedna ordinacija još nije na vašem nalogu. Pronađite je i na njenoj stranici kliknite „Ovo je moja ordinacija“.'), a, logoutBtn()]);
+  }
+
+  function showMenu(){
+    const mobileNav = document.getElementById('mobileNav');
+    if(mobileNav && mobileNav.classList.contains('open')) mobileNav.classList.remove('open');
+    const mine = mk('button', 'acct-pop-item', 'Moja ordinacija'); mine.type = 'button'; mine.addEventListener('click', myClinic);
+    setPop([mine, logoutBtn()]);
+    openPop();
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const b = btn(); if(!b) return;
+    const dot = document.getElementById('acctDot');
+    b.innerHTML = (typeof ICONS !== 'undefined' && ICONS.user) ? ICONS.user : '';
+    if(dot) b.appendChild(dot);
+    paint();
+    b.addEventListener('click', () => {
+      if(!loggedIn){ location.href = '/moj-nalog.html'; return; }
+      const p = pop(); if(p && !p.hidden){ closePop(); return; }
+      showMenu();
+    });
+    const mobA = document.getElementById('mobAcct'), mobO = document.getElementById('mobOut');
+    if(mobA) mobA.addEventListener('click', e => { if(!loggedIn) return; e.preventDefault(); const m = document.getElementById('mobileNav'); if(m) m.classList.remove('open'); const bg = document.getElementById('burgerBtn'); if(bg && typeof ICONS !== 'undefined') bg.innerHTML = ICONS.menu; myClinic(); });
+    if(mobO) mobO.addEventListener('click', e => { e.preventDefault(); const m = document.getElementById('mobileNav'); if(m) m.classList.remove('open'); signOut(); });
+    document.addEventListener('click', e => { const p = pop(); if(p && !p.hidden && !p.contains(e.target) && !b.contains(e.target) && !(e.target.closest && e.target.closest('#mobAcct'))) closePop(); });
+    document.addEventListener('keydown', e => { if(e.key === 'Escape'){ const p = pop(); if(p && !p.hidden){ closePop(); b.focus(); } } });
+    if(loggedIn){
+      // sesija je već sačuvana: proveri je u pauzi, da znak ne ostane ako je istekla
+      const verify = () => getSb().then(async c => {
+        if(!c) return;
+        try{ const r = await c.auth.getSession(); loggedIn = !!(r.data && r.data.session); }catch(e){}
+        paint();
+        c.auth.onAuthStateChange(evt => { if(evt === 'SIGNED_OUT'){ loggedIn = false; paint(); closePop(); } else if(evt === 'SIGNED_IN'){ loggedIn = true; paint(); } });
+      });
+      if('requestIdleCallback' in window) requestIdleCallback(verify, {timeout: 4000}); else setTimeout(verify, 2500);
+    }
+  });
+})();
+
 /* Logika početne stranice je u js/home.js. */
 
 /* Dugme "Na vrh": pojavljuje se posle skrolovanja, na svim stranicama koje učitavaju main.js. */

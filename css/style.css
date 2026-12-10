@@ -163,6 +163,18 @@ svg{display:block;}
 }
 .icon-btn:hover{background:rgba(255,255,255,.14);}
 .icon-btn svg{width:19px;height:19px;}
+
+/* Prijava za ordinacije u zaglavlju: ikonica osobe, znak kad je neko prijavljen, mali panel */
+.acct-btn{position:relative;}
+.acct-btn:focus-visible,.burger:focus-visible{outline:3px solid #fff;outline-offset:2px;}
+.acct-dot{position:absolute;top:1px;right:1px;width:11px;height:11px;border-radius:50%;background:#34D399;border:2px solid #0B2545;box-sizing:border-box;}
+.acct-dot[hidden]{display:none;}
+.acct-pop{position:absolute;right:16px;top:calc(100% + 6px);width:min(290px,calc(100vw - 32px));box-sizing:border-box;background:#fff;color:#0B2545;border-radius:14px;box-shadow:0 12px 32px rgba(11,37,69,.28);padding:8px;z-index:400;}
+.acct-pop[hidden]{display:none;}
+.acct-pop-item{display:block;width:100%;text-align:left;box-sizing:border-box;min-height:44px;padding:10px 12px;border:0;border-radius:10px;background:none;color:#0B2545;font:inherit;font-weight:600;font-size:15px;cursor:pointer;}
+.acct-pop-item:hover,.acct-pop-item:focus-visible{background:#EEF6F6;}
+.acct-pop-msg{margin:0;padding:10px 12px;font-size:14px;line-height:1.45;color:#334155;overflow-wrap:anywhere;}
+.mobile-nav a.mob-acct[hidden]{display:none;}
 .burger{display:none;}
 .mobile-nav{display:none;}
 
