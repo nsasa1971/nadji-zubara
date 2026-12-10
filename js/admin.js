@@ -685,21 +685,31 @@
     return out;
   }
 
-  // Koordinate kako ih kopira Google Maps (dugi pritisak na tačku): „45.2396, 19.8227“ -> {lat, lng}.
-  // Prazan tekst = {empty:true} (koordinate se brišu). Srbija: lat 42–47, lng 18–23. Greška = {error:'poruka'}.
+  // Koordinate kako ih kopira Google Maps (dugi pritisak na tačku) -> {lat, lng}. Prazan tekst = {empty:true} (koordinate se brišu).
+  // Prihvata dva jasna oblika; sve ostalo se odbija umesto da se pogađa:
+  //   decimalna tačka:  „45.2396, 19.8227“ (razdvojnik zarez, tačka-zarez ili razmak)
+  //   decimalni zarez:  „43,3209, 21,8958“, „43,3209; 21,8958“, „43,3209 21,8958“ (telefon sa srpskim podešavanjem)
+  // Srbija: lat 42–47, lng 18–23. Greška = {error:'poruka'}; converted:true kad je pretvoren decimalni zarez.
   const COORD_LAT = [42, 47], COORD_LNG = [18, 23];
+  const COORD_EXAMPLE = 'Primeri: 45.2396, 19.8227 ili 43,3209, 21,8958 (prvo geografska širina, pa dužina; razdvojite brojeve razmakom, zarezom sa razmakom ili tačka-zarezom).';
   function parseCoords(text){
     const t = String(text == null ? '' : text).trim();
     if(!t) return {empty:true};
-    const m = t.match(/^(-?\d{1,3}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)$/);
-    if(!m) return {error:'Koordinate: neispravan oblik. Nalepite dva broja, npr. 45.2396, 19.8227 (decimalna tačka, prvo širina pa dužina).'};
-    const lat = Number(m[1]), lng = Number(m[2]);
+    let a = null, b = null, converted = false, m;
+    if((m = t.match(/^(-?\d{1,3}),(\d+)\s*(?:;\s*|,\s+|\s+)(-?\d{1,3}),(\d+)$/))){
+      // decimalni zarez: „43,3209, 21,8958“ (bez razmaka posle zareza između brojeva je dvosmisleno i ne prolazi)
+      a = m[1] + '.' + m[2]; b = m[3] + '.' + m[4]; converted = true;
+    } else if((m = t.match(/^(-?\d{1,3}(?:\.\d+)?)\s*[,;\s]\s*(-?\d{1,3}(?:\.\d+)?)$/)) && !/^-?\d+,\d+$/.test(t)){
+      a = m[1]; b = m[2];
+    }
+    if(a == null) return {error:'Koordinate: oblik nije jasan, pa ga ne pogađam. Nalepite tačno dva broja. ' + COORD_EXAMPLE};
+    const lat = Number(a), lng = Number(b);
     const inLat = v => v >= COORD_LAT[0] && v <= COORD_LAT[1], inLng = v => v >= COORD_LNG[0] && v <= COORD_LNG[1];
     if(!inLat(lat) || !inLng(lng)){
       if(inLat(lng) && inLng(lat)) return {error:'Koordinate: izgleda da je redosled zamenjen: prvo ide geografska širina (oko 45), pa dužina (oko 20).'};
       return {error:'Koordinate su van Srbije (širina mora biti između ' + COORD_LAT[0] + ' i ' + COORD_LAT[1] + ', dužina između ' + COORD_LNG[0] + ' i ' + COORD_LNG[1] + ').'};
     }
-    return {lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6};
+    return {lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, converted};
   }
   function mapsSearchUrl(adresa, grad){
     return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([adresa, grad, 'Srbija'].map(x => String(x || '').trim()).filter(Boolean).join(', '));
@@ -798,7 +808,7 @@
       coords: inp((n.lat != null && n.lng != null) ? n.lat + ', ' + n.lng : '', 40),
       custom: inp((n.custom_services || []).join(', '), 600)
     };
-    f.coords.setAttribute('autocomplete', 'off'); f.coords.setAttribute('placeholder', '45.2396, 19.8227');
+    f.coords.setAttribute('autocomplete', 'off'); f.coords.setAttribute('placeholder', '45.2396, 19.8227  ili  43,3209, 21,8958');
     const coordsPrev = el('div', {class:'nc-coords-prev', role:'status'});
     const mapLink = el('a', {class:'btn btn-outline-navy btn-sm', href:mapsSearchUrl(n.adresa, n.grad), target:'_blank', rel:'noopener'}, 'Otvori adresu u Google Maps');
     mapLink.addEventListener('click', () => { mapLink.href = mapsSearchUrl(f.adresa.value, f.grad.value); });   // uvek prema trenutno upisanoj adresi i gradu
@@ -808,7 +818,7 @@
       if(r.empty){ coordsPrev.className = 'nc-coords-prev'; coordsPrev.appendChild(document.createTextNode('Bez koordinata: ordinacija neće imati pin na mapi.')); return; }
       if(r.error){ coordsPrev.className = 'nc-coords-prev is-bad'; coordsPrev.appendChild(document.createTextNode(r.error)); return; }
       coordsPrev.className = 'nc-coords-prev is-ok';
-      coordsPrev.appendChild(document.createTextNode('Geografska širina ' + r.lat + ', dužina ' + r.lng + '. '));
+      coordsPrev.appendChild(document.createTextNode('Geografska širina ' + r.lat + ', dužina ' + r.lng + (r.converted ? ' (zarez pretvoren u tačku)' : '') + '. '));
       coordsPrev.appendChild(el('a', {href:'https://www.google.com/maps/search/?api=1&query=' + r.lat + ',' + r.lng, target:'_blank', rel:'noopener'}, 'Proveri na mapi'));
     };
     f.coords.addEventListener('input', paintCoords); paintCoords();
