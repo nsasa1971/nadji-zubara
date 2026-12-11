@@ -318,6 +318,7 @@ svg{display:block;}
 .clinic-card:hover{box-shadow:var(--shadow-lg);transform:translateY(-4px);border-color:transparent;}
 .clinic-card .thumb{position:relative;height:110px;background:var(--primary-light);}
 .clinic-card .thumb img{width:100%;height:100%;object-fit:cover;border-radius:var(--radius) var(--radius) 0 0;}
+.clinic-card .thumb::after{content:"";position:absolute;inset:0;border:1px solid rgba(11,37,69,.18);border-radius:var(--radius) var(--radius) 0 0;pointer-events:none}
 .thumb .badges-top{position:absolute;top:8px;left:8px;right:8px;display:flex;justify-content:space-between;align-items:flex-start;}
 .chip{
   display:inline-flex;align-items:center;gap:5px;background:rgba(11,37,69,.72);color:#fff;
