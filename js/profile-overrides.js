@@ -97,7 +97,7 @@ window.hydrateCovers = function(root){
       im.decoding = 'async'; im.loading = node.hasAttribute('data-logo-eager') ? 'eager' : 'lazy';
       im.addEventListener('load', () => node.classList.add('has-logo'));
       im.addEventListener('error', () => im.remove());   // greška: bez polomljene slike, inicijali ostaju
-      im.src = u;
+      PF.trimLogo(u).then(src => { im.src = src; });   // praznine oko loga se skraćuju pri prikazu (greška = original)
       node.appendChild(im);
     });
   });

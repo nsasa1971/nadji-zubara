@@ -74,7 +74,7 @@
           im.alt = 'Logo: ' + (nameEl ? nameEl.textContent : '');
           im.addEventListener('load', () => av.classList.add('has-logo'));
           im.addEventListener('error', () => im.remove());
-          im.src = u;
+          PF.trimLogo(u).then(src => { im.src = src; });
           av.appendChild(im);
         });
       });

@@ -243,7 +243,7 @@
       if(c.field === 'logo' || c.field === 'cover'){
         const u = c.new_value && urls[c.new_value.path];
         const cover = c.field === 'cover';
-        const frame = (cls, size) => { const f = el('div', {class:(cover ? 'cover-frame' : 'logo-frame') + (cls ? ' ' + cls : '')}); if(u){ const im = el('img', {alt:(cover ? 'Naslovna slika' : 'Logo') + ' na čekanju: ' + info.name, width:String(cover ? 300 : size), height:String(cover ? 110 : size)}); im.src = u; f.appendChild(im); } else f.textContent = 'Nedostupna'; return f; };
+        const frame = (cls, size) => { const f = el('div', {class:(cover ? 'cover-frame' : 'logo-frame') + (cls ? ' ' + cls : '')}); if(u){ const im = el('img', {alt:(cover ? 'Naslovna slika' : 'Logo') + ' na čekanju: ' + info.name, width:String(cover ? 300 : size), height:String(cover ? 110 : size)}); if(!cover && typeof PF !== 'undefined' && PF.trimLogo) PF.trimLogo(u).then(s => { im.src = s; }); else im.src = u; f.appendChild(im); } else f.textContent = 'Nedostupna'; return f; };
         kids.push(row((cover ? 'Naslovna slika' : 'Logo') + ' na čekanju', ''));
         if(cover) kids.push(el('div', {class:'logo-meta'}, [el('span', {class:'hint'}, 'Ovako izgleda na kartici:'), frame('card'), el('span', {class:'hint'}, 'Ovako izgleda u zaglavlju stranice:'), frame('head'), el('strong', {}, info.name)]));
         else kids.push(el('div', {class:'logo-row'}, [frame('', 96), el('div', {class:'logo-meta'}, [el('span', {class:'hint'}, 'Ovako izgleda na kartici:'), frame('sm', 44), el('strong', {}, info.name)])]));
