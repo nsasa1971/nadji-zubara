@@ -110,6 +110,21 @@ function normalizeText(str){
     .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
 
+// Ključ adrese za poređenje: mala slova, bez dijakritika i interpunkcije (zarezi, tačke), sažeti razmaci,
+// bez „Srbija“ i bez naziva grada na kraju. „Petefi Šandor 18, Temerin“ i „petefi sandor 18“ imaju isti ključ.
+function addressKey(addr, city){
+  const flat = s => normalizeText(s).replace(/[^a-z0-9]+/g, ' ').trim();
+  let k = flat(addr);
+  const c = flat(city);
+  k = k.replace(/ srbija$/, '');
+  if(c && k.length > c.length && k.endsWith(' ' + c)) k = k.slice(0, -(c.length + 1)).trim();
+  return k.replace(/ srbija$/, '').trim();
+}
+function sameAddress(a, b, city){
+  const ka = addressKey(a, city);
+  return ka !== '' && ka === addressKey(b, city);
+}
+
 function hashCode(str){
   let h = 0;
   for(let i=0; i<str.length; i++){ h = ((h<<5)-h) + str.charCodeAt(i); h |= 0; }

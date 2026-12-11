@@ -186,6 +186,12 @@
     const { data, error } = await sb.rpc('admin_list_changes');
     if(error){ out.push(el('div', {class:'info-card'}, errText(error))); return out; }
     if(!data.length) out.push(el('div', {class:'info-card'}, 'Nema izmena na čekanju.'));
+    // izmena adrese nove ordinacije: treba nam red iz new_clinics (id, grad, koordinate) da bi se koordinate sačuvale u istom koraku
+    let ncByClinic = {};
+    if(data.some(c => c.field === 'address' && /^nova-/.test(c.clinic_id || ''))){
+      const r = await sb.rpc('admin_list_new_clinics');
+      (r.data || []).forEach(n => { ncByClinic[n.clinic_id] = n; });
+    }
 
     // potpisani URL-ovi za sve slike na čekanju (admin ima SELECT politiku nad bucketom)
     const paths = [];
@@ -205,9 +211,23 @@
           el('div', {style:'display:flex;gap:6px;flex-wrap:wrap;'}, [newChip('changes', c.created_at), chip(c.owner_verified ? 'Vlasnik verifikovan' : 'Vlasnik NIJE verifikovan', c.owner_verified ? 'chip-open' : 'chip-closed')].filter(Boolean))]),
         row('Podnosilac', c.email || ''), row('Poslato', fmtDate(c.created_at))
       ];
+      let addrBlock = null;   // polje za nove koordinate kad je adresa zaista promenjena (nova ordinacija)
       if(c.field === 'name' || c.field === 'address'){
         const cur = c.current_value != null ? String(c.current_value) : (c.field === 'name' ? info.name : info.address);
         kids.push(row('Sada javno', cur), row('Predloženo', String(c.new_value), true));
+        if(c.field === 'address'){
+          const nc = ncByClinic[c.clinic_id] || null;
+          const cl = typeof getClinicById === 'function' ? getClinicById(c.clinic_id) : null;
+          const city = (nc && nc.grad) || (cl && cl.city) || '';
+          if(sameAddress(nc ? nc.adresa : cur, String(c.new_value), city)){
+            kids.push(el('p', {class:'adm-hint', style:'margin:6px 0 0;'}, 'Adresa je u suštini ista (samo drugačiji zapis): pin na mapi ostaje.'));
+          } else if(nc){
+            addrBlock = addressCoordsBlock(String(c.new_value), city);
+            kids.push(addrBlock.node);
+          } else {
+            kids.push(el('div', {class:'nc-coords-prev is-bad', role:'status'}, 'Adresa je promenjena. Pin ove ordinacije je sakriven dok se koordinate ne ažuriraju. Koordinate uvezenih ordinacija ne unose se ovde (tok geokodiranja, tools/geocode_clinics.py).'));
+          }
+        }
       } else if(c.field === 'team'){
         const fmt = list => (Array.isArray(list) && list.length) ? list.map(m => m.name + (m.role ? ' (' + m.role + ')' : '')).join(', ') : '— (nema)';
         kids.push(row('Sada javno', fmt(c.current_value)), row('Predloženo', fmt(c.new_value), true));
@@ -231,6 +251,25 @@
       kids.push(el('div', {style:'display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;'}, [
         actionBtn('Odobri', 'btn-primary', async () => {
           if(c.field === 'logo' || c.field === 'cover') return reviewLogo(c, info, true, null);
+          if(addrBlock){
+            const pc = addrBlock.get();
+            if(pc.error){ addrBlock.focus(); return; }   // greška je već prikazana ispod polja
+            if(pc.empty){
+              const r = await confirmDialog({title:'Odobriti bez koordinata?', text:'Adresa je promenjena, a koordinate nisu unete. Pin ove ordinacije ostaje sakriven dok ih ne unesete (tab Nove, Izmeni).', confirmLabel:'Odobri bez koordinata'});
+              if(!r.ok) return;
+            }
+            const nc = ncByClinic[c.clinic_id];
+            const rv = await sb.rpc('admin_review_change', {p_id:c.id, p_approve:true, p_note:null});
+            if(rv.error){ flash = {text:errText(rv.error), ok:false}; await render(); return; }
+            // isti korak: nova adresa (bez grada na kraju) i koordinate u new_clinics, pa pin ostaje na mapi
+            const p = {adresa: stripCityFromAddress(String(c.new_value), nc.grad)};
+            if(!pc.empty){ p.lat = pc.lat; p.lng = pc.lng; }
+            const up = await sb.rpc('admin_update_new_clinic', {p_id:nc.id, p});
+            if(!pc.empty && !up.error) autoLocSet(nc.id, false);
+            flash = up.error ? {text:'Izmena adrese je odobrena, ali koordinate nisu sačuvane (' + errText(up.error) + '). Unesite ih u tabu Nove, Izmeni.', ok:false}
+                             : {text:'Izmena je odobrena (Adresa — ' + info.name + ').' + (pc.empty ? ' Bez koordinata: pin ostaje sakriven.' : ' Koordinate su sačuvane.'), ok:true};
+            await render(); return;
+          }
           await run(() => sb.rpc('admin_review_change', {p_id:c.id, p_approve:true, p_note:null}), 'Izmena je odobrena (' + (FIELD[c.field] || c.field) + ' — ' + info.name + ').');
         }),
         actionBtn('Odbij', 'btn-outline-navy', async () => {
@@ -769,6 +808,36 @@
     return g;
   }
   const GEO_NONE_TEXT = 'Tačna adresa nije pronađena, pa lokacija nije upisana. Unesite koordinate ručno (Izmeni).';
+  // adresa bez naziva grada na kraju („Petefi Šandor 18, Temerin“ → „Petefi Šandor 18“)
+  function stripCityFromAddress(addr, city){
+    const a = String(addr || '').trim();
+    const c = String(city || '').trim();
+    if(!c) return a;
+    const m = a.match(/^(.*?)[\s,]+([^,]+)$/);
+    if(m && normalizeText(m[2]).trim() === normalizeText(c).trim() && m[1].trim()) return m[1].trim().replace(/[,\s]+$/, '');
+    return a;
+  }
+  // polje „Koordinate sa Google Maps“ u kartici odobrenja izmene adrese (isto parsiranje i validacija kao u formi Izmeni)
+  function addressCoordsBlock(newAddr, city){
+    const inp = el('input', {type:'text', maxlength:'40', autocomplete:'off', placeholder:'45.2396, 19.8227', 'aria-label':'Koordinate sa Google Maps'});
+    const prev = el('div', {class:'nc-coords-prev', role:'status'});
+    const link = el('a', {class:'btn btn-outline-navy btn-sm', href:mapsSearchUrl(newAddr, city), target:'_blank', rel:'noopener'}, 'Otvori novu adresu u Google Maps');
+    const paint = () => {
+      prev.textContent = '';
+      const r = parseCoords(inp.value);
+      if(r.empty){ prev.className = 'nc-coords-prev'; prev.appendChild(document.createTextNode('Bez koordinata: pin ostaje sakriven.')); return; }
+      if(r.error){ prev.className = 'nc-coords-prev is-bad'; prev.appendChild(document.createTextNode(r.error)); return; }
+      prev.className = 'nc-coords-prev is-ok';
+      prev.appendChild(document.createTextNode('Geografska širina ' + r.lat + ', dužina ' + r.lng + (r.converted ? ' (zarez pretvoren u tačku)' : '') + '. '));
+      prev.appendChild(el('a', {href:'https://www.google.com/maps/search/?api=1&query=' + r.lat + ',' + r.lng, target:'_blank', rel:'noopener'}, 'Proveri na mapi'));
+    };
+    inp.addEventListener('input', paint); paint();
+    const node = el('div', {class:'nc-addr-coords'}, [
+      el('div', {class:'nc-addr-warn', role:'status'}, 'Adresa je promenjena: unesite nove koordinate'),
+      el('label', {style:'display:block;margin-top:8px;font-weight:600;'}, 'Koordinate sa Google Maps'), inp, link, prev
+    ]);
+    return {node, get: () => parseCoords(inp.value), focus: () => { try{ inp.focus(); }catch(e){} }};
+  }
   function mapsSearchUrl(adresa, grad){
     return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([adresa, grad, 'Srbija'].map(x => String(x || '').trim()).filter(Boolean).join(', '));
   }
