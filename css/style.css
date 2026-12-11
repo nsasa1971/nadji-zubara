@@ -1582,13 +1582,12 @@ body:has(.adm-upd) .site-header{top:var(--adm-upd-h,0)}
 .nc-owner-note{font-size:13.5px;color:var(--muted);overflow-wrap:anywhere;}
 
 /* Za ordinacije: dva velika dugmeta + pretraga ordinacije (js/clinic-search.js) */
-.zo-lead{font-size:16px;line-height:1.55;margin:0 0 20px;color:#334155;}
-.zo-actions{display:flex;flex-direction:column;gap:14px;}
-.btn.zo-big{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;box-sizing:border-box;min-height:84px;padding:16px 18px;text-align:left;white-space:normal;line-height:1.3;}
-.btn.zo-big strong{font-size:18px;}
-.btn.zo-big span{font-size:14px;font-weight:500;opacity:.92;}
-.zo-login{margin:18px 0 0;text-align:center;font-size:15px;}
-.zo-msg{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:#F1F5F9;font-size:14px;}
+.zo-lead{font-size:16px;line-height:1.55;margin:0 auto 24px;color:#334155;text-align:center;max-width:640px;}
+.zo-login{margin:22px 0 0;text-align:center;font-size:15px;}
+.zo-fine{margin:28px 0 0;text-align:center;font-size:13px;}
+.zo-fine a{color:var(--muted);}
+.oa-note{margin:6px 0 0;font-size:12.5px;color:var(--muted);line-height:1.45;}
+.zo-msg{margin:14px auto 0;max-width:640px;padding:10px 12px;border-radius:10px;background:#F1F5F9;font-size:14px;}
 .nzs{display:block;}
 .nzs-row{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:10px;}
 @media (min-width:560px){.nzs-row{grid-template-columns:2fr 1fr;}}

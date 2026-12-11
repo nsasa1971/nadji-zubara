@@ -174,6 +174,8 @@ function renderLoginForm(container, redirectPath, intro){
    Turnstile token se prosleđuje Supabase Auth-u (captchaToken). */
 const OWNER_MIN_PASSWORD = 8;
 const OWNER_ATTEST_TEXT = 'Potvrđujem da sam ovlašćen da zastupam ovu ordinaciju i da su podaci tačni.';
+// sitna napomena uz izjavu o ovlašćenju
+function ownerPlusNote(){ return el('p', {class:'oa-note'}, ['Profil+ je besplatan 6 meseci od preuzimanja. ', el('a', {href:'cenovnik.html', target:'_blank', rel:'noopener'}, 'Detalji u cenovniku'), '.']); }
 const OWNER_ATTEST_SUFFIX = '-ovl';   // consent_version prijave nove ordinacije koja je poslata sa izjavom o ovlašćenju
 const OWNER_INTENT_KEY = 'nz_owner_intent';
 
@@ -300,6 +302,7 @@ function ownerAccountFlow(container, opts){
       el('label', {class:'oa-check'}, [terms, el('span', {}, ['Slažem se sa ', el('a', {href:'uslovi.html', target:'_blank', rel:'noopener'}, 'uslovima korišćenja'), ' i ',
         el('a', {href:'privatnost.html', target:'_blank', rel:'noopener'}, 'obaveštenjem o privatnosti'), ' (nacrt).'])])
     ]));
+    root.appendChild(ownerPlusNote());
   }
 
   const tabs = el('div', {class:'oa-tabs', role:'tablist'});
