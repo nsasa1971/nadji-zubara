@@ -1543,6 +1543,7 @@ body:has(.adm-upd) .site-header{top:var(--adm-upd-h,0)}
 .detail-avatar.has-logo .logo-img{height:70px}
 .clinic-card:has(.avatar.has-logo) .body{padding-top:36px}
 .clinic-card:has(.avatar.has-logo) .thumb{height:150px;border-radius:0}
+.clinic-card:has(.avatar.has-logo) .thumb::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(11,37,69,0) 35%,rgba(11,37,69,.16) 100%);z-index:1}
 .clinic-card:has(.avatar.has-logo){border-top-left-radius:0;border-top-right-radius:0}
 /* Moj nalog: odeljak "Logo ordinacije" */
 .logo-row{display:flex;gap:18px;align-items:center;flex-wrap:wrap;margin:8px 0 12px}
