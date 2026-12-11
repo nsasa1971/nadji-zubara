@@ -142,5 +142,10 @@
  "imp-stomatoloska-ordinacija-eminent-dent-beograd": {
   "phone": "+381 69 3559563",
   "napomena": "Telefon dopunjen 11.12.2026. (u uvozu je bio prazan), po nalogu vlasnika sajta."
+ },
+ "imp-stomatoloska-ordinacija-dr-vladan-tanasijevic-beograd": {
+  "name": "VT Dental Clinic",
+  "phone": "+381 63 8497639",
+  "napomena": "Naziv promenjen i telefon dopunjen 11.12.2026. (u uvozu je bio prazan), po nalogu vlasnika sajta. Adresa stranice (slug) ostaje iz id-ja."
  }
 }

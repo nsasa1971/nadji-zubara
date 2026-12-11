@@ -55,6 +55,10 @@ const IMPORTED_FIXES = {
  "imp-stomatoloska-ordinacija-dr-olivera-stojanovic-beograd": {
   "phone": "+381 11 3619088"
  },
+ "imp-stomatoloska-ordinacija-dr-vladan-tanasijevic-beograd": {
+  "name": "VT Dental Clinic",
+  "phone": "+381 63 8497639"
+ },
  "imp-stomatoloska-ordinacija-dr-vojislav-rascanin-beograd": {
   "phone": "+381 64 1180967"
  },
