@@ -12,8 +12,8 @@ SRC = (ROOT / 'js' / 'admin.js').read_text(encoding='utf-8')
 
 
 def run(inputs):
-    m = re.search(r"  const COORD_LAT = .*?\n  function mapsSearchUrl", SRC, re.S)
-    code = m.group(0).rsplit('  function mapsSearchUrl', 1)[0]
+    m = re.search(r"  const COORD_LAT = .*?\n  /\* Automatsko", SRC, re.S)
+    code = m.group(0).rsplit('  /* Automatsko', 1)[0]
     js = code + "\nconsole.log(JSON.stringify(" + json.dumps(inputs, ensure_ascii=False) + ".map(parseCoords)));"
     out = subprocess.run(['node', '-e', js], capture_output=True, text=True, check=True).stdout
     return json.loads(out)

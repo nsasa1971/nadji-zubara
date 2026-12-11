@@ -711,6 +711,64 @@
     }
     return {lat: Math.round(lat * 1e6) / 1e6, lng: Math.round(lng * 1e6) / 1e6, converted};
   }
+
+  /* Automatsko određivanje lokacije (OpenStreetMap Nominatim). Jedan zahtev po akciji (najviše 1 u sekundi), bez masovnog korišćenja.
+     Prihvata se samo rezultat tačnosti kuća (ima broj kuće) čiji je grad ili opština isti kao u prijavi i čije su koordinate u Srbiji;
+     inače se ništa ne upisuje. Pregledač ne dozvoljava podešavanje User-Agent zaglavlja, pa Nominatim vidi sajt preko Referer-a. */
+  const GEO_URL = 'https://nominatim.openstreetmap.org/search';
+  const AUTOLOC_KEY = 'nz_admin_autoloc';
+  const CYR = {'а':'a','б':'b','в':'v','г':'g','д':'d','ђ':'dj','е':'e','ж':'z','з':'z','и':'i','ј':'j','к':'k','л':'l','љ':'lj','м':'m','н':'n','њ':'nj','о':'o','п':'p','р':'r','с':'s','т':'t','ћ':'c','у':'u','ф':'f','х':'h','ц':'c','ч':'c','џ':'dz','ш':'s'};
+  function geoNorm(x){
+    return String(x == null ? '' : x).toLowerCase().replace(/[а-џ]/g, c => CYR[c] || c).replace(/đ/g, 'dj')
+      .normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ')
+      .replace(/\b(opstina|opstine|grad|gradska|gradsko|naselje|okrug)\b/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  function geoCityMatches(addr, grad){
+    const g = geoNorm(grad); if(!g) return false;
+    const names = ['city', 'town', 'village', 'municipality', 'suburb', 'city_district', 'borough', 'county', 'state_district', 'hamlet']
+      .map(k => geoNorm(addr[k])).filter(Boolean);
+    const re = new RegExp('(^| )' + g.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '( |$)');
+    return names.some(nm => nm === g || re.test(nm) || new RegExp('(^| )' + nm.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '( |$)').test(g));
+  }
+  // Čist izbor rezultata (bez mreže, da se može testirati): vraća {lat, lng, label} ili null
+  function pickGeoResult(results, grad){
+    for(const r of (Array.isArray(results) ? results : [])){
+      const addr = r && r.address; if(!addr || !addr.house_number) continue;
+      const house = r.addresstype === 'house' || r.addresstype === 'building' || r.type === 'house' || Number(r.place_rank) >= 30;
+      if(!house || !geoCityMatches(addr, grad)) continue;
+      const c = parseCoords(Number(r.lat) + ', ' + Number(r.lon));
+      if(c.error || c.empty) continue;
+      return {lat: c.lat, lng: c.lng, label: r.display_name || ''};
+    }
+    return null;
+  }
+  let lastGeoAt = 0;
+  async function geocodeAddress(adresa, grad){
+    const wait = lastGeoAt + 1100 - Date.now();
+    if(wait > 0) await new Promise(res => setTimeout(res, wait));
+    lastGeoAt = Date.now();
+    const q = [String(adresa || '').trim(), String(grad || '').trim(), 'Srbija'].filter(Boolean).join(', ');
+    const url = GEO_URL + '?format=jsonv2&addressdetails=1&limit=5&countrycodes=rs&accept-language=sr-Latn,sr&q=' + encodeURIComponent(q);
+    try{
+      const ctl = new AbortController(); const to = setTimeout(() => ctl.abort(), 12000);
+      const res = await fetch(url, {signal: ctl.signal, headers:{'Accept':'application/json'}}); clearTimeout(to);
+      if(!res.ok) return {ok:false, reason:'service'};
+      const hit = pickGeoResult(await res.json(), grad);
+      return hit ? Object.assign({ok:true}, hit) : {ok:false, reason:'none'};
+    }catch(e){ return {ok:false, reason:'service'}; }
+  }
+  const autoLocLoad = () => { try{ return JSON.parse(localStorage.getItem(AUTOLOC_KEY) || '{}') || {}; }catch(e){ return {}; } };
+  function autoLocSet(id, on){ const o = autoLocLoad(); if(on) o[id] = Date.now(); else delete o[id]; try{ localStorage.setItem(AUTOLOC_KEY, JSON.stringify(o)); }catch(e){} }
+  // Određuje i upisuje lokaciju (ista validacija kao ručni unos); vraća {ok, lat, lng} ili {ok:false, reason}
+  async function autoLocate(n){
+    const g = await geocodeAddress(n.adresa, n.grad);
+    if(!g.ok) return g;
+    const { error } = await sb.rpc('admin_update_new_clinic', {p_id:n.id, p:{lat:g.lat, lng:g.lng}});
+    if(error) return {ok:false, reason:'save', error};
+    autoLocSet(n.id, true);
+    return g;
+  }
+  const GEO_NONE_TEXT = 'Tačna adresa nije pronađena, pa lokacija nije upisana. Unesite koordinate ručno (Izmeni).';
   function mapsSearchUrl(adresa, grad){
     return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([adresa, grad, 'Srbija'].map(x => String(x || '').trim()).filter(Boolean).join(', '));
   }
@@ -731,7 +789,9 @@
       el('div', {}, [el('strong', {}, n.naziv), el('div', {class:'camp-addr'}, n.adresa + ', ' + n.grad), el('div', {class:'camp-last'}, 'Prijavljeno: ' + fmtDate(n.created_at))]),
       el('div', {class:'camp-chips-row'}, [newChip('newc', n.created_at), chip(st[0], st[1]), chip(NC_PAKET[n.paket] || n.paket, 'chip-open')].filter(Boolean))
     ]);
-    const noLoc = (n.lat == null || n.lng == null) ? el('div', {class:'nc-warn', role:'status'}, '⚠ Nema lokacije na mapi') : null;
+    const noLoc = (n.lat == null || n.lng == null) ? el('div', {class:'nc-warn', role:'status'}, '⚠ Nema lokacije na mapi')
+      : (autoLocLoad()[n.id] ? el('div', {class:'nc-auto', role:'status'}, ['Lokacija određena automatski, proveri na mapi. ',
+          el('a', {href:'https://www.google.com/maps/search/?api=1&query=' + n.lat + ',' + n.lng, target:'_blank', rel:'noopener'}, 'Otvori na mapi')]) : null);
     const msg = el('span', {class:'camp-saved', role:'status'});
     const flashMsg = (t, ok) => { msg.style.color = ok ? 'var(--open)' : 'var(--closed)'; msg.textContent = t; };
     const preview = el('a', {class:'btn btn-outline-navy btn-sm', href:link, target:'_blank', rel:'noopener'}, 'Pregled');
@@ -772,7 +832,23 @@
     if(n.status !== 'published'){
       actions.push(actionBtn('Objavi', 'btn-primary', async () => {
         const r = await confirmDialog({title:'Objaviti ordinaciju?', text: n.naziv + ' (' + n.grad + ') će postati javno vidljiva u pretrazi i na početnoj. Kontakt podaci podnosioca se ne objavljuju.', confirmLabel:'Objavi', noteMode:'none'});
-        if(r.ok) await run(() => sb.rpc('admin_set_new_clinic_status', {p_id:n.id, p_status:'published', p_note:null}), 'Ordinacija je objavljena.');
+        if(r.ok){
+          let extra = '';
+          if(n.lat == null || n.lng == null){
+            flashMsg('Određujem lokaciju…', true);
+            const g = await autoLocate(n);
+            extra = g.ok ? ' Lokacija je određena automatski, proveri na mapi.' : ' ' + (g.reason === 'service' ? 'Lokacija nije određena (usluga nije odgovorila).' : 'Lokacija nije određena: tačna adresa nije pronađena.') + ' Unesite koordinate ručno (Izmeni).';
+          }
+          await run(() => sb.rpc('admin_set_new_clinic_status', {p_id:n.id, p_status:'published', p_note:null}), 'Ordinacija je objavljena.' + extra);
+        }
+      }));
+    }
+    if((n.lat == null || n.lng == null) && n.status !== 'rejected'){
+      actions.push(actionBtn('Odredi lokaciju', 'btn-outline-navy', async () => {
+        flashMsg('Određujem lokaciju…', true);
+        const g = await autoLocate(n);
+        if(g.ok){ flash = {text:'Lokacija je određena automatski, proveri na mapi: ' + n.naziv + '.', ok:true}; await render(); return; }
+        flashMsg(g.reason === 'service' ? 'Usluga za određivanje lokacije trenutno ne odgovara. Pokušajte kasnije ili unesite koordinate ručno.' : g.reason === 'save' ? errText(g.error) : GEO_NONE_TEXT, false);
       }));
     }
     if(n.status === 'pending'){
@@ -845,6 +921,7 @@
       const { error } = await sb.rpc('admin_update_new_clinic', {p_id:n.id, p});
       save.disabled = false;
       if(error){ flashMsg(errText(error), false); return; }
+      if(lat !== n.lat || lng !== n.lng) autoLocSet(n.id, false);
       flash = {text:'Izmene su sačuvane.', ok:true}; render();
     });
     box.appendChild(el('div', {class:'nc-grid'}, [fld('Naziv', f.naziv), fld('Grad', f.grad), fld('Adresa', f.adresa), fld('Telefon', f.telefon)]));

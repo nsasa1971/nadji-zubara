@@ -39,6 +39,7 @@ jobs:
           python -m unittest discover -s tools -p "test_new_clinics.py" -v
           python -m unittest discover -s tools -p "test_ispravke.py" -v
           python -m unittest discover -s tools -p "test_admin_coords.py" -v
+          python -m unittest discover -s tools -p "test_admin_geo.py" -v
           python tools/ispravke.py --check
 
       - name: Preuzimanje objavljenih ordinacija
