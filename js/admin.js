@@ -288,26 +288,61 @@
 
   /* -------------------------------------------- izmene vlasnika koje su odmah objavljene (migracija 130) */
   const EDIT_FIELD = {phones:'Telefoni', website:'Sajt', description:'Opis', services:'Usluge', custom_services:'Druge usluge', hours:'Radno vreme', socials:'Društvene mreže', price_list:'Cenovnik'};
-  const DAY_SHORT = {mon:'pon', tue:'uto', wed:'sre', thu:'čet', fri:'pet', sat:'sub', sun:'ned'};
-  function fmtEdit(field, v){
-    if(v == null || v === '') return '— (prazno)';
-    if(typeof v === 'string') return v;
+  const DAY_FULL = {mon:'Ponedeljak', tue:'Utorak', wed:'Sreda', thu:'Četvrtak', fri:'Petak', sat:'Subota', sun:'Nedelja'};
+  const SOCIAL_NAME = {facebook:'Facebook', instagram:'Instagram', tiktok:'TikTok', youtube:'YouTube', linkedin:'LinkedIn', x:'X', twitter:'X'};
+  const EMPTY_TXT = '— (prazno)';
+  // domen i prvi deo putanje, bez https:// i www.
+  function shortLink(u){
+    const raw = String(u || '').trim();
+    if(!raw) return '';
+    const t = raw.replace(/^[a-z]+:\/\//i, '').replace(/^www\./i, '').split(/[?#]/)[0].replace(/\/+$/, '');
+    const parts = t.split('/');
+    const out = parts.slice(0, 2).join('/');
+    return out.length > 38 ? out.slice(0, 37) + '…' : out + (parts.length > 2 ? '/…' : '');
+  }
+  function linkNode(u){
+    const raw = String(u || '').trim();
+    const href = /^https?:\/\//i.test(raw) ? raw : (/^[\w.-]+\.[a-z]{2,}/i.test(raw) ? 'https://' + raw : null);
+    if(!href) return document.createTextNode(raw);
+    return el('a', {href, target:'_blank', rel:'noopener noreferrer'}, shortLink(raw) || raw);
+  }
+  function lineNode(parts){ return el('div', {class:'oe-line'}, parts); }
+  // Čitljiva vrednost izmene (čvor): nikad sirov JSON ili ključevi
+  function editValueNode(field, v){
+    const wrap = el('div', {class:'oe-val'});
+    const empty = () => { wrap.appendChild(document.createTextNode(EMPTY_TXT)); return wrap; };
+    if(v == null || v === '' || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length)) return empty();
+    if(field === 'socials' && typeof v === 'object' && !Array.isArray(v)){
+      Object.keys(v).filter(k => v[k]).forEach(k => wrap.appendChild(lineNode([(SOCIAL_NAME[k] || k.charAt(0).toUpperCase() + k.slice(1)) + ': ', linkNode(v[k])])));
+      return wrap.childNodes.length ? wrap : empty();
+    }
+    if(field === 'website'){ wrap.appendChild(lineNode([linkNode(v)])); return wrap; }
     if(field === 'hours' && typeof v === 'object' && !Array.isArray(v)){
-      const t = Object.keys(DAY_SHORT).filter(k => k in v).map(k => DAY_SHORT[k] + ' ' + (v[k] || 'zatvoreno')).join(', ');
-      return t || '— (prazno)';
+      Object.keys(DAY_FULL).filter(k => k in v).forEach(k => wrap.appendChild(lineNode([DAY_FULL[k] + ': ' + (v[k] || 'zatvoreno')])));
+      return wrap.childNodes.length ? wrap : empty();
     }
-    if(field === 'socials' && typeof v === 'object' && !Array.isArray(v)) return Object.keys(v).map(k => k + ': ' + v[k]).join(', ') || '— (prazno)';
+    if(field === 'services' && Array.isArray(v)){
+      wrap.appendChild(document.createTextNode(v.map(k => (typeof serviceName === 'function' ? serviceName(k) : k)).join(', ')));
+      return wrap;
+    }
+    if(field === 'phones' && Array.isArray(v)){ v.forEach(x => wrap.appendChild(lineNode([String(x)]))); return wrap; }
     if(field === 'price_list' && Array.isArray(v)){
-      if(!v.length) return '— (prazno)';
-      return v.length + ' stavki: ' + v.slice(0, 6).map(i => (i && i.naziv ? i.naziv : '?') + (i && i.cena != null ? ' ' + i.cena : '')).join(', ') + (v.length > 6 ? ' …' : '');
+      v.slice(0, 12).forEach(i => wrap.appendChild(lineNode([(i && i.naziv ? i.naziv : '?') + (i && i.cena != null && i.cena !== '' ? ': ' + i.cena : '')])));
+      if(v.length > 12) wrap.appendChild(lineNode(['… i još ' + (v.length - 12)]));
+      return wrap;
     }
-    if(Array.isArray(v)) return v.length ? v.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(', ') : '— (prazno)';
+    if(Array.isArray(v)){ wrap.appendChild(document.createTextNode(v.map(x => typeof x === 'string' ? x : JSON.stringify(x)).join(', '))); return wrap; }
+    if(typeof v === 'string'){ wrap.appendChild(document.createTextNode(v)); return wrap; }
     const j = JSON.stringify(v);
-    return j.length > 300 ? j.slice(0, 300) + '…' : j;
+    wrap.appendChild(document.createTextNode(j.length > 300 ? j.slice(0, 300) + '…' : j));
+    return wrap;
+  }
+  function editRow(label, valueNode){
+    return el('div', {class:'oe-row'}, [el('span', {class:'oe-label'}, label), valueNode]);
   }
   async function ownerEditsSection(){
     const out = [el('h2', {class:'adm-h2', style:'margin:28px 0 6px;font-size:19px;'}, 'Izmene vlasnika (već objavljeno)'),
-      el('p', {class:'adm-hint', style:'margin:0 0 12px;'}, 'Telefon, sajt, opis, usluge, radno vreme, mreže i cenovnik vlasnik menja sam i izmena je odmah javna. Ovde možete da je vratite jednim klikom. Naziv, adresa, tim, slike, logo i naslovna i dalje idu na odobrenje.')];
+      el('p', {class:'adm-hint', style:'margin:0 0 12px;'}, 'Ovo su izmene koje je vlasnik već objavio. Dodirnite Poništi izmenu samo ako nešto nije u redu.')];
     const { data, error } = await sb.rpc('admin_list_owner_edits', {p_limit: 60});
     if(error){
       const missing = error.code === 'PGRST202' || /could not find the function/i.test(error.message || '');
@@ -317,23 +352,37 @@
     if(!data.length){ out.push(el('div', {class:'info-card'}, 'Još nema izmena koje su vlasnici sami objavili.')); return out; }
     data.forEach(e => {
       const info = clinicInfo(e.clinic_id);
+      const fname = EDIT_FIELD[e.field] || e.field;
       const kids = [
-        el('div', {style:'display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap;'}, [
-          el('div', {}, [el('strong', {}, (EDIT_FIELD[e.field] || e.field) + ' — ' + info.name), el('div', {style:'color:var(--muted);font-size:14px;'}, info.address)]),
-          e.reverted_at ? chip('Vraćeno', 'chip-pending') : null].filter(Boolean)),
-        row('Nalog', e.email || ''), row('Vreme', fmtDate(e.changed_at)),
-        row('Bilo', fmtEdit(e.field, e.old_value)), row('Sada', fmtEdit(e.field, e.new_value), true)
+        el('div', {class:'oe-head'}, [
+          el('div', {class:'oe-title'}, [el('strong', {}, fname + ' — ' + info.name), el('div', {class:'oe-sub'}, info.address)]),
+          e.reverted_at ? chip('Poništeno', 'chip-pending') : null].filter(Boolean)),
+        editRow('Nalog', document.createTextNode(e.email || '')), editRow('Vreme', document.createTextNode(fmtDate(e.changed_at))),
+        editRow('Bilo', editValueNode(e.field, e.old_value)), editRow('Sada', editValueNode(e.field, e.new_value))
       ];
       if(e.can_revert){
-        kids.push(el('div', {style:'margin-top:12px;'}, [actionBtn('Vrati', 'btn-outline-navy', async () => {
-          const r = await confirmDialog({title:'Vratiti prethodnu vrednost?', text:(EDIT_FIELD[e.field] || e.field) + ' za „' + info.name + '“ se vraća na vrednost pre ove izmene.', confirmLabel:'Vrati', noteMode:'none'});
-          if(!r.ok) return;
-          await run(() => sb.rpc('admin_revert_owner_edit', {p_id: e.id}), 'Vraćeno: ' + (EDIT_FIELD[e.field] || e.field) + ' — ' + info.name + '.');
-        })]));
+        const box = el('div', {class:'oe-actions'});
+        const showStart = () => {
+          box.textContent = '';
+          box.appendChild(actionBtn('Poništi izmenu', 'btn-outline-navy', async () => showConfirm()));
+        };
+        const showConfirm = () => {
+          box.textContent = '';
+          box.appendChild(el('p', {class:'oe-confirm', role:'alert'}, 'Da li ste sigurni? ' + fname + ' za „' + info.name + '“ se vraća na vrednost pre ove izmene.'));
+          const btns = el('div', {class:'oe-confirm-btns'});
+          btns.appendChild(actionBtn('Da, poništi', 'btn-primary', async () => {
+            await run(() => sb.rpc('admin_revert_owner_edit', {p_id: e.id}), 'Poništeno: ' + fname + ' — ' + info.name + '.');
+          }));
+          btns.appendChild(actionBtn('Ne', 'btn-outline-navy', async () => showStart()));
+          box.appendChild(btns);
+        };
+        showStart();
+        kids.push(box);
       } else if(!e.reverted_at){
-        kids.push(el('p', {class:'adm-hint', style:'margin:10px 0 0;'}, 'Postoji novija izmena ovog polja; prvo vratite nju.'));
+        kids.push(el('p', {class:'adm-hint', style:'margin:10px 0 0;'}, 'Postoji novija izmena ovog polja; prvo poništite nju.'));
       }
-      out.push(el('div', {class:'info-card'}, kids));
+      const card = el('div', {class:'info-card oe-card'}, kids);
+      out.push(card);
     });
     return out;
   }
