@@ -1580,3 +1580,23 @@ body:has(.adm-upd) .site-header{top:var(--adm-upd-h,0)}
 /* Nove ordinacije: stanje potvrde vlasnika */
 .nc-owner{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0;}
 .nc-owner-note{font-size:13.5px;color:var(--muted);overflow-wrap:anywhere;}
+
+/* Za ordinacije: dva velika dugmeta + pretraga ordinacije (js/clinic-search.js) */
+.zo-lead{font-size:16px;line-height:1.55;margin:0 0 20px;color:#334155;}
+.zo-actions{display:flex;flex-direction:column;gap:14px;}
+.btn.zo-big{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;box-sizing:border-box;min-height:84px;padding:16px 18px;text-align:left;white-space:normal;line-height:1.3;}
+.btn.zo-big strong{font-size:18px;}
+.btn.zo-big span{font-size:14px;font-weight:500;opacity:.92;}
+.zo-login{margin:18px 0 0;text-align:center;font-size:15px;}
+.zo-msg{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:#F1F5F9;font-size:14px;}
+.nzs{display:block;}
+.nzs-row{display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:10px;}
+@media (min-width:560px){.nzs-row{grid-template-columns:2fr 1fr;}}
+.nzs input{width:100%;box-sizing:border-box;min-height:46px;padding:10px 12px;border:1px solid #CBD5E1;border-radius:10px;font:inherit;}
+.nzs-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px;}
+.nzs-item{display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid #E2E8F0;border-radius:12px;background:#fff;}
+.nzs-main{display:block;font-weight:700;overflow-wrap:anywhere;}
+.nzs-main strong{display:block;}
+.nzs-main span{display:block;font-weight:500;color:#64748B;margin-top:2px;font-size:14px;}
+.nzs-item .btn{width:100%;box-sizing:border-box;}
+.nzs-note{margin:8px 0 0;font-size:14px;color:#475569;}

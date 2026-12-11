@@ -39,7 +39,7 @@
       <a href="kontakt.html">Kontakt</a>
     </nav>
     <div class="header-actions">
-      <a href="cenovnik.html" aria-current="page" class="nav-cta is-active">Za ordinacije</a>
+      <a href="za-ordinacije.html" class="nav-cta">Za ordinacije</a>
       <button class="icon-btn acct-btn" id="acctBtn" type="button" aria-label="Prijava za ordinacije" aria-haspopup="true" aria-expanded="false" aria-controls="acctPop"><span data-icon="user"></span><span class="acct-dot" id="acctDot" hidden></span></button>
       <button class="icon-btn burger" id="burgerBtn" aria-label="Meni"><span data-icon="menu"></span></button>
     </div>
@@ -48,9 +48,7 @@
     <a href="index.html">Početna</a>
     <a href="pretraga.html">Pronađi ordinaciju</a>
     <a href="kontakt.html">Kontakt</a>
-    <a href="moj-nalog.html" class="mob-acct" id="mobAcct">Prijava za ordinacije</a>
-    <a href="#" class="mob-acct" id="mobOut" hidden>Odjavi se</a>
-    <a href="cenovnik.html" aria-current="page" class="nav-cta nav-cta-m is-active">Za ordinacije</a>
+    <a href="za-ordinacije.html" class="nav-cta nav-cta-m">Za ordinacije</a>
   </div>
   <div class="acct-pop" id="acctPop" role="region" aria-label="Nalog ordinacije" hidden></div>
 </header>
@@ -67,8 +65,7 @@
   <div class="container">
     <h2>Vaša ordinacija na Nađi Zubara</h2>
     <div class="pricing-paths-actions">
-      <a href="pretraga.html" class="btn btn-primary">Pronađite svoju ordinaciju i potvrdite profil</a>
-      <a href="dodaj-ordinaciju.html?paket=profil-plus" class="btn btn-outline-navy">Nema vaše ordinacije? Dodajte je</a>
+      <a href="za-ordinacije.html" class="btn btn-primary">Za ordinacije: preuzmite ili dodajte ordinaciju</a>
     </div>
   </div>
 </div>
@@ -82,14 +79,14 @@
       <div class="pricing-card">
         <h3>Osnovni</h3>
         <div class="price">Besplatno</div>
-        <p class="plan-desc">Uvek besplatan.</p>
+        <p class="plan-desc">Uvek besplatan. Na njega se profil vraća ako se Profil+ ne produži.</p>
         <ul>
           <li><span data-icon="check"></span> Naziv, adresa i telefon</li>
           <li><span data-icon="check"></span> Prikaz u pretrazi i na stranici grada</li>
           <li><span data-icon="check"></span> Netačan podatak možete prijaviti preko linka na svakoj stranici</li>
-          <li class="disabled"><span data-icon="close"></span> Bez izmene podataka od strane ordinacije</li>
+          <li class="disabled"><span data-icon="close"></span> Bez uređivanja profila (to je deo Profila+)</li>
         </ul>
-        <a href="dodaj-ordinaciju.html?paket=osnovni" class="btn btn-outline-navy btn-block pricing-card-cta">Dodajte ordinaciju – Osnovni</a>
+        <a href="pretraga.html" class="btn btn-outline-navy btn-block pricing-card-cta">Pronađite ordinaciju</a>
       </div>
       <div class="pricing-card featured">
         <h3>Profil+</h3>
@@ -101,7 +98,7 @@
         </div>
         <ul>
           <li><span data-icon="check"></span> Oznaka „Profil vodi ordinacija“</li>
-          <li><span data-icon="check"></span> Prednost u osnovnom sortiranju pretrage i filter „Samo potvrđeni profili“</li>
+          <li><span data-icon="check"></span> Prednost u osnovnom sortiranju pretrage i filter „Samo profili koje vodi ordinacija“</li>
           <li><span data-icon="check"></span> Telefone, radno vreme, opis, sajt i društvene mreže menjate sami, odmah</li>
           <li><span data-icon="check"></span> Usluge po grupama i do 10 drugih usluga koje nudite</li>
           <li><span data-icon="check"></span> Cenovnik usluga na vašem profilu</li>
@@ -110,8 +107,8 @@
           <li><span data-icon="check"></span> Prikaz tima (uz naše odobrenje)</li>
           <li><span data-icon="check"></span> Izmena naziva i adrese (uz naše odobrenje)</li>
         </ul>
-        <a href="pretraga.html" class="btn btn-primary btn-block pricing-card-cta">Potvrdite i uredite profil</a>
-        <p class="pricing-sub">Ordinacije nema u imeniku? <a href="dodaj-ordinaciju.html?paket=profil-plus">Dodajte je uz Profil+</a>.</p>
+        <a href="za-ordinacije.html" class="btn btn-primary btn-block pricing-card-cta">Za ordinacije</a>
+        <p class="pricing-sub">Ordinacije nema u imeniku? <a href="dodaj-ordinaciju.html">Dodajte je</a>.</p>
         <p class="pricing-sub">Već ste poslali zahtev? <a href="moj-nalog.html">Pogledajte status u „Moj nalog“</a>.</p>
       </div>
     </div>
@@ -119,7 +116,7 @@
 
     <div class="form-note" style="margin:28px auto 0;max-width:640px;">
       <span data-icon="info"></span>
-      <span>Pre isteka 6 meseci javićemo vam se e-poštom sa načinom uplate. Plaćanje nije automatsko i nema zaduživanja kartice.</span>
+      <span>Pre isteka 6 meseci javićemo vam se e-poštom sa načinom uplate. Plaćanje nije automatsko i nema zaduživanja kartice. Ako se ne uplati, profil se vraća na besplatni Osnovni prikaz.</span>
     </div>
 
     <div class="section-head" style="margin-top:64px;justify-content:center;text-align:center;flex-direction:column;align-items:center;">
@@ -128,15 +125,15 @@
     </div>
     <div style="max-width:720px;margin:0 auto;">
       <div class="info-card">
-        <h3><span data-icon="info"></span> Kako se potvrđuje profil ordinacije?</h3>
-        <p style="color:var(--muted);margin:0;">Pronađite svoju ordinaciju u <a href="pretraga.html">pretrazi</a>, otvorite njenu stranicu i kliknite „Ovo je moja ordinacija“. Prijavite se kodom iz e-pošte koji stiže na vašu e-adresu i pošaljite zahtev; zatim vas pozivamo na broj iz imenika radi provere. Ako podatak o vašoj ordinaciji nije tačan ili želite da se profil ukloni, <a href="kontakt.html">javite nam se</a>.</p>
+        <h3><span data-icon="info"></span> Kako preuzimam profil ordinacije?</h3>
+        <p style="color:var(--muted);margin:0;">Otvorite <a href="za-ordinacije.html">Za ordinacije</a> i izaberite „Moja ordinacija je već na sajtu“ (ili na stranici ordinacije kliknite „Ovo je moja ordinacija“). Napravite nalog e-adresom i lozinkom ili Google nalogom, potvrdite e-adresu linkom iz poruke i potvrdite da ste ovlašćeni da zastupate ordinaciju. Profil se preuzima odmah. Izmene koje ordinacije unesu pregledamo i možemo da ih vratimo. Ako podatak o vašoj ordinaciji nije tačan ili želite da se profil ukloni, <a href="kontakt.html">javite nam se</a>.</p>
       </div>
       <div class="info-card">
         <h3><span data-icon="info"></span> Moje ordinacije nema u imeniku. Šta da radim?</h3>
-        <p style="color:var(--muted);margin:0;">Pošaljite je preko forme <a href="dodaj-ordinaciju.html">„Dodajte ordinaciju“</a> i izaberite paket. Podatke proveravamo pozivom na broj telefona koji upišete i tek posle provere objavljujemo ordinaciju.</p>
+        <p style="color:var(--muted);margin:0;">Otvorite <a href="za-ordinacije.html">Za ordinacije</a>, izaberite „Nova ordinacija“, proverite da nije već na listi i pošaljite podatke preko forme <a href="dodaj-ordinaciju.html">„Dodajte ordinaciju“</a>. Mi pregledamo zahtev i tek posle toga ordinaciju objavljujemo.</p>
       </div>
       <div class="info-card">
-        <h3><span data-icon="info"></span> Šta dobijam potvrdom profila?</h3>
+        <h3><span data-icon="info"></span> Šta dobijam preuzimanjem profila?</h3>
         <p style="color:var(--muted);margin:0;">Profil+: sami menjate telefone, radno vreme, usluge, cenovnik, opis, sajt i mreže, a uz naše odobrenje dodajete fotografije, logo, naslovnu sliku i tim i menjate naziv i adresu. Ordinacija dobija oznaku „Profil vodi ordinacija“. Prvih 6 meseci je besplatno od dana preuzimanja profila.</p>
       </div>
       <div class="info-card">

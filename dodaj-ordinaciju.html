@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Dodajte ordinaciju — Nađi Zubara</title>
-<meta name="description" content="Vaše ordinacije nema u imeniku? Pošaljite nam osnovne podatke, a mi ćemo ih proveriti pozivom na broj telefona ordinacije.">
+<meta name="description" content="Vaše ordinacije nema u imeniku? Pošaljite nam osnovne podatke, a mi ćemo ih pregledati pre objave.">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -28,7 +28,7 @@
       <a href="kontakt.html">Kontakt</a>
     </nav>
     <div class="header-actions">
-      <a href="cenovnik.html" class="nav-cta">Za ordinacije</a>
+      <a href="za-ordinacije.html" class="nav-cta">Za ordinacije</a>
       <button class="icon-btn acct-btn" id="acctBtn" type="button" aria-label="Prijava za ordinacije" aria-haspopup="true" aria-expanded="false" aria-controls="acctPop"><span data-icon="user"></span><span class="acct-dot" id="acctDot" hidden></span></button>
       <button class="icon-btn burger" id="burgerBtn" aria-label="Meni"><span data-icon="menu"></span></button>
     </div>
@@ -37,9 +37,7 @@
     <a href="index.html">Početna</a>
     <a href="pretraga.html">Pronađi ordinaciju</a>
     <a href="kontakt.html">Kontakt</a>
-    <a href="moj-nalog.html" class="mob-acct" id="mobAcct">Prijava za ordinacije</a>
-    <a href="#" class="mob-acct" id="mobOut" hidden>Odjavi se</a>
-    <a href="cenovnik.html" class="nav-cta nav-cta-m">Za ordinacije</a>
+    <a href="za-ordinacije.html" class="nav-cta nav-cta-m">Za ordinacije</a>
   </div>
   <div class="acct-pop" id="acctPop" role="region" aria-label="Nalog ordinacije" hidden></div>
 </header>
@@ -54,53 +52,20 @@
 
 <div class="section">
   <div class="container" style="max-width:760px;">
-    <div class="form-note" style="margin-bottom:24px;">
-      <span data-icon="info"></span>
-      <span>Prvo proverite da ordinacije nema u imeniku: <a href="pretraga.html">pretražite po nazivu ili gradu</a>. Ako je već tu, otvorite njenu stranicu i izaberite „Ovo je moja ordinacija“.</span>
-    </div>
+    <section class="form-card dup-step" id="dupStep" aria-labelledby="dupTitle">
+      <h2 id="dupTitle" class="plus-title">Da li je već na listi?</h2>
+      <p class="acct-note">Prvo proverite da ordinacije nema u imeniku. Ako je već tu, preuzmite je umesto da pravite novu.</p>
+      <div id="dupSearch"></div>
+      <div style="margin-top:14px;">
+        <button type="button" class="btn btn-outline-navy btn-block" id="dupNone">Nije na listi, nastavi</button>
+      </div>
+    </section>
 
-    <form class="form-card nf-form of-app" id="addForm" name="dodaj-ordinaciju" method="POST" action="/hvala-ordinacija.html" data-netlify="true" netlify-honeypot="bot-field" novalidate>
+    <form class="form-card nf-form of-app" id="addForm" hidden name="dodaj-ordinaciju" method="POST" action="/hvala-ordinacija.html" data-netlify="true" netlify-honeypot="bot-field" novalidate>
       <input type="hidden" name="form-name" value="dodaj-ordinaciju">
-      <input type="hidden" name="subject" id="f-subject" value="Nova ordinacija (Profil+)">
+      <input type="hidden" name="subject" id="f-subject" value="Nova ordinacija">
       <p hidden aria-hidden="true"><label>Ne popunjavajte ovo polje: <input type="text" name="bot-field" tabindex="-1" autocomplete="off"></label></p>
 
-      <fieldset class="pkg-set">
-        <legend>Izaberite paket</legend>
-        <div class="pkg-grid">
-          <div class="pkg-card">
-            <input type="radio" name="paket" id="pk-plus" value="profil-plus" checked aria-labelledby="pk-plus-t" aria-describedby="pk-plus-d">
-            <label for="pk-plus" class="sr-only">Paket</label>
-            <span class="pkg-radio" aria-hidden="true"></span>
-            <span class="pkg-badge">Preporučeno</span>
-            <span class="pkg-name" id="pk-plus-t">Profil+</span>
-            <span class="pkg-price" id="pk-plus-d">6 meseci besplatno, zatim 500 RSD mesečno ili 5.000 RSD godišnje</span>
-            <ul class="pkg-list">
-              <li>Oznaka „Profil vodi ordinacija“</li>
-              <li>Izmene naziva i adrese šalje ordinacija, a mi ih odobravamo</li>
-              <li>Radno vreme</li>
-              <li>Usluge po grupama i druge usluge koje nudite</li>
-              <li>Cenovnik usluga na vašem profilu</li>
-              <li>Kratak opis ordinacije</li>
-              <li>Sajt i društvene mreže</li>
-              <li>Prikaz tima, uz naše odobrenje</li>
-              <li>Fotografije ordinacije</li>
-              <li>Naslovna slika, uz naše odobrenje</li>
-            </ul>
-          </div>
-          <div class="pkg-card">
-            <input type="radio" name="paket" id="pk-osn" value="osnovni" aria-labelledby="pk-osn-t" aria-describedby="pk-osn-d">
-            <label for="pk-osn" class="sr-only">Paket</label>
-            <span class="pkg-radio" aria-hidden="true"></span>
-            <span class="pkg-name" id="pk-osn-t">Osnovni</span>
-            <span class="pkg-price" id="pk-osn-d">Besplatno, uvek</span>
-            <ul class="pkg-list">
-              <li>Naziv, adresa i telefon</li>
-              <li>Prikaz u pretrazi i na stranici grada</li>
-              <li>Bez izmene podataka od strane ordinacije</li>
-            </ul>
-          </div>
-        </div>
-      </fieldset>
 
       <div class="form-grid">
         <div class="form-field full">
@@ -129,7 +94,7 @@
 
       <fieldset class="acct-set" id="acctSet">
         <legend>Vaš nalog</legend>
-        <p class="acct-note">Nalog vam služi da posle objave sami uređujete profil. Na e-adresu šaljemo link za potvrdu.</p>
+        <p class="acct-note">Nalog vam služi da posle objave sami uređujete profil. Na e-adresu šaljemo link za potvrdu. Profil+ je besplatan 6 meseci od preuzimanja, zatim 500 RSD mesečno ili 5.000 RSD godišnje. Ako se ne uplati, profil se vraća na besplatni Osnovni prikaz. Izmene koje ordinacije unesu pregledamo i možemo da ih vratimo.</p>
         <p class="acct-signed" id="acctSigned" hidden></p>
         <div id="acctNew">
           <button type="button" class="oa-google" id="gBtn"><span class="oa-g" id="gIco" aria-hidden="true"></span><span>Nastavi sa Google nalogom</span></button>
@@ -150,7 +115,7 @@
       </fieldset>
 
       <div class="plus-fields" id="plusFields">
-        <h2 class="plus-title">Podaci za Profil+</h2>
+        <h2 class="plus-title">Dodatni podaci (nije obavezno)</h2>
         <div class="form-grid">
           <div class="form-field full">
             <label for="f-radno">Radno vreme</label>
@@ -197,7 +162,7 @@
         <label class="terms-checkbox"><input type="checkbox" id="f-ovlascen"> <span>Potvrđujem da sam ovlašćen da zastupam ovu ordinaciju i da su podaci tačni. *</span></label>
       </div>
       <div style="margin-top:12px;">
-        <label class="terms-checkbox"><input type="checkbox" name="saglasnost" value="da" required> <span>Saglasan/saglasna sam da Nađi Zubara koristi ove podatke da proveri i obradi zahtev, u skladu sa <a href="privatnost.html" target="_blank" rel="noopener">politikom privatnosti</a>. *</span></label>
+        <label class="terms-checkbox"><input type="checkbox" name="saglasnost" value="da" required> <span>Saglasan/saglasna sam da Nađi Zubara koristi ove podatke da pregleda i obradi zahtev, u skladu sa <a href="privatnost.html" target="_blank" rel="noopener">politikom privatnosti</a>. *</span></label>
       </div>
       <p class="form-err" id="formErr" role="alert" hidden></p>
       <div style="margin-top:22px;">
@@ -213,7 +178,7 @@
       <div class="res-acct" id="resAcct" role="status"></div>
       <p id="resPlus" hidden>Kada ordinaciju dodamo, prijavite se u <a href="moj-nalog.html">Moj nalog</a> sa istom e-adresom (ili Google nalogom) i ordinacija je odmah vaša za uređivanje. Prvih 6 meseci Profila+ teče od tada.</p>
       <h3 class="res-h">Pregled vaše stranice</h3>
-      <p>Ovako će vaša stranica izgledati posle provere. Još nije objavljena i ne pojavljuje se u pretrazi.</p>
+      <p>Ovako će vaša stranica izgledati posle pregleda. Još nije objavljena i ne pojavljuje se u pretrazi.</p>
       <a class="btn btn-primary" id="resOpen" href="#">Otvorite pregled</a>
       <div class="res-copy">
         <label for="resLink">Link za pregled</label>
@@ -288,6 +253,7 @@
 <script src="js/turnstile.js"></script>
 <script src="js/owner-auth.js"></script>
 <script src="js/new-clinics.js"></script>
+<script src="js/clinic-search.js"></script>
 <script src="js/dodaj-ordinaciju.js" defer></script>
 <script src="js/icons.js"></script>
 <script src="js/main.js"></script>

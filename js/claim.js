@@ -1,4 +1,4 @@
-/* preuzmi.html — „Ovo je moja ordinacija“: izbor paketa, registracija ili prijava, pa odmah preuzimanje profila.
+/* preuzmi.html — „Moja ordinacija je već na sajtu“: pretraga i izbor ordinacije (ili ?id= sa stranice ordinacije), registracija ili prijava, pa odmah preuzimanje profila.
    Vlasništvo se NE proverava pozivom ni kodom (odluka vlasnika sajta). Zaštite: potvrđena e-adresa (Google nalog je već
    potvrđen), izjava o ovlašćenju sa verzijom saglasnosti, Turnstile na prijavi i registraciji, limiti po nalogu u bazi
    (claim_clinic_now), opoziv i vraćanje izmena u adminu. Zavisi od: owner-auth.js, turnstile.js, profile-common.js. */
@@ -8,11 +8,8 @@
   const params = new URLSearchParams(location.search);
   const clinicId = params.get('id') || '';
   const clinic = clinicId ? getClinicById(clinicId) : null;
-  const PLANS = {
-    'profil-plus': {name:'Profil+', price:'6 meseci besplatno, zatim 500 RSD mesečno ili 5.000 RSD godišnje',
-      items:['Radno vreme, usluge i cenovnik','Kratak opis, sajt i društvene mreže','Fotografije i naslovna slika, uz naše odobrenje']},
-    'osnovni': {name:'Osnovni', price:'Besplatno, uvek', items:['Naziv, adresa i telefon','Prikaz u pretrazi i na stranici grada']}
-  };
+  const goClinic = id => { location.href = 'preuzmi.html?id=' + encodeURIComponent(id); };
+  const CLAIM_PLAN = 'profil-plus';   // do uvođenja Osnovnog paketa svako preuzimanje ima 6 meseci Profila+ od preuzimanja
 
   const ERRORS = {
     email_not_confirmed:'E-adresa vašeg naloga još nije potvrđena. Otvorite link iz poruke koju smo vam poslali, pa pokušajte ponovo.',
@@ -44,29 +41,8 @@
   }
   const editUrl = () => 'izmena-profila.html?id=' + encodeURIComponent(clinicId);
 
-  // Izbor paketa i kvačice se pamte van ekrana: ponovno iscrtavanje (npr. SIGNED_IN pri povratku u karticu) ih ne sme resetovati
-  let chosenPlan = null, chosenAttest = false, chosenTerms = false, shownUserId = null;
-
-  function planCards(selected){
-    if(chosenPlan in PLANS) selected = chosenPlan;
-    const cards = Object.keys(PLANS).map(k => {
-      const p = PLANS[k];
-      const input = el('input', {type:'radio', name:'plan', value:k});
-      if(k === selected) input.checked = true;
-      const lab = el('label', {class:'pl-card' + (k === selected ? ' is-selected' : '')}, [
-        input, el('span', {class:'pl-name'}, p.name), el('span', {class:'pl-price'}, p.price),
-        el('ul', {class:'pl-list'}, p.items.map(t => el('li', {}, t)))
-      ]);
-      input.addEventListener('change', () => {
-        chosenPlan = k;
-        lab.parentNode && lab.parentNode.querySelectorAll('.pl-card').forEach(c => c.classList.toggle('is-selected', c === lab));
-      });
-      return lab;
-    });
-    const wrap = el('div', {}, [el('div', {class:'pl-grid'}, cards), el('p', {class:'hint', style:'margin:6px 0 0;'}, 'Bez plaćanja i bez unosa kartice.')]);
-    wrap.value = () => { const r = wrap.querySelector('input[name=plan]:checked'); return r ? r.value : 'profil-plus'; };
-    return wrap;
-  }
+  // Kvačice se pamte van ekrana: ponovno iscrtavanje (npr. SIGNED_IN pri povratku u karticu) ih ne sme resetovati
+  let chosenAttest = false, chosenTerms = false, shownUserId = null;
 
   function alreadyClaimed(){
     card('Ova ordinacija je već preuzeta', [clinicBox(),
@@ -76,10 +52,10 @@
   }
 
   let busy = false;
-  async function doClaim(plan){
+  async function doClaim(){
     if(busy) return; busy = true;
     card('Preuzimamo ordinaciju…', [clinicBox(), para('Samo trenutak.')]);
-    const { data, error } = await sb.rpc('claim_clinic_now', {p_clinic_id: clinicId, p_plan: plan, p_consent_version: OWNER_CONSENT_VERSION, p_attested: true});
+    const { data, error } = await sb.rpc('claim_clinic_now', {p_clinic_id: clinicId, p_plan: CLAIM_PLAN, p_consent_version: OWNER_CONSENT_VERSION, p_attested: true});
     busy = false;
     if(error){
       if(/clinic_already_claimed/.test(error.message || '')){ ownerIntentClear(); return alreadyClaimed(); }
@@ -97,24 +73,22 @@
   function renderStart(intent){
     shownUserId = null;
     app.textContent = '';
-    const planSel = planCards(params.get('plan') in PLANS ? params.get('plan') : (intent && intent.plan in PLANS ? intent.plan : 'profil-plus'));
     const accBox = el('div', {id:'accountBox'});
     app.appendChild(el('div', {class:'info-card'}, [
       el('h3', {}, 'Preuzmite profil ordinacije'), clinicBox(),
-      el('p', {class:'claim-step'}, '1. Izaberite paket'), planSel,
-      el('p', {class:'claim-step', style:'margin-top:22px;'}, '2. Napravite nalog ili se prijavite'), accBox
+      el('p', {class:'claim-step', style:'margin-top:4px;'}, 'Napravite nalog ili se prijavite'), accBox,
+      el('p', {class:'hint', style:'margin:14px 0 0;'}, [el('a', {href:'preuzmi.html'}, 'Izaberi drugu ordinaciju')])
     ]));
     ownerAccountFlow(accBox, {
       mode:'register', allowRegister:true, requireAttest:true,
       redirectPath:'preuzmi.html?id=' + encodeURIComponent(clinicId),
-      saveIntent: () => ownerIntentSave({type:'claim', clinicId, plan: planSel.value(), attested:true}),
-      onSignedIn: () => { doClaim(planSel.value()); }
+      saveIntent: () => ownerIntentSave({type:'claim', clinicId, attested:true}),
+      onSignedIn: () => { doClaim(); }
     });
   }
 
   function renderSignedIn(user){
     app.textContent = '';
-    const planSel = planCards(params.get('plan') in PLANS ? params.get('plan') : 'profil-plus');
     shownUserId = user.id;
     const attest = el('input', {type:'checkbox', id:'cAttest'});
     const terms = el('input', {type:'checkbox', id:'cTerms'});
@@ -127,7 +101,6 @@
     app.appendChild(el('div', {class:'info-card oa'}, [
       el('h3', {}, 'Preuzmite profil ordinacije'), clinicBox(),
       el('p', {class:'oa-intro'}, ['Prijavljeni ste kao ', el('strong', {}, user.email || ''), '.']),
-      el('p', {class:'claim-step'}, 'Izaberite paket'), planSel,
       el('div', {class:'oa-checks'}, [
         el('label', {class:'oa-check'}, [attest, el('span', {}, OWNER_ATTEST_TEXT)]),
         el('label', {class:'oa-check'}, [terms, el('span', {}, ['Slažem se sa ', el('a', {href:'uslovi.html', target:'_blank', rel:'noopener'}, 'uslovima korišćenja'), ' i ',
@@ -139,14 +112,28 @@
       msg.className = 'oa-msg oa-err';
       if(!attest.checked){ msg.textContent = 'Potvrdite izjavu da ste ovlašćeni da zastupate ordinaciju.'; return; }
       if(!terms.checked){ msg.textContent = 'Morate prihvatiti uslove i obaveštenje o privatnosti.'; return; }
-      doClaim(planSel.value());
+      doClaim();
     });
     out.addEventListener('click', async () => { await ownerSignOut(); render(); });
   }
 
   async function render(){
     if(!clinic){
-      card('Ordinacija nije pronađena', [para('Otvorite stranicu ordinacije i kliknite „Ovo je moja ordinacija“.'), el('a', {class:'btn btn-primary', href:'pretraga.html'}, 'Pronađi ordinaciju')]);
+      // nema izabrane ordinacije: pretraga po nazivu i gradu (uvezene i nove), pa isti tok kao „Ovo je moja ordinacija“ sa stranice ordinacije
+      const intent0 = ownerIntentLoad();
+      const prev = intent0 && intent0.type === 'claim' && intent0.clinicId ? getClinicById(intent0.clinicId) : null;
+      const box = el('div', {});
+      const kids = [el('h3', {}, 'Moja ordinacija je već na sajtu'), para('Pronađite svoju ordinaciju po nazivu i gradu, pa izaberite je.')];
+      if(prev){
+        const cont = el('a', {class:'btn btn-primary btn-sm', href:'preuzmi.html?id=' + encodeURIComponent(prev.id)}, 'Nastavi');
+        kids.push(el('div', {class:'info-card', role:'status', style:'padding:12px 14px;margin:0 0 14px;background:var(--primary-light);'}, [
+          el('div', {style:'font-weight:600;margin-bottom:8px;'}, 'Niste završili preuzimanje: ' + prev.name + (prev.city ? ' (' + prev.city + ')' : '')), cont]));
+      }
+      kids.push(box);
+      kids.push(el('p', {class:'hint', style:'margin:14px 0 0;'}, ['Ordinacije nema na sajtu? ', el('a', {href:'dodaj-ordinaciju.html'}, 'Dodajte novu ordinaciju'), '.']));
+      app.textContent = '';
+      app.appendChild(el('div', {class:'info-card'}, kids));
+      NZSearch.mount(box, {pickLabel:'Ovo je moja ordinacija', hint:'Upišite bar dva slova naziva ili grad.', emptyText:'Nema rezultata. Proverite naziv ili grad, ili dodajte novu ordinaciju.', onPick: c => goClinic(c.id)});
       return;
     }
     if(!sb){ card('Preuzimanje profila', [para('Ova funkcija trenutno nije dostupna.')]); return; }
@@ -172,7 +159,7 @@
         return card('Potvrdite e-adresu', [clinicBox(), para(ERRORS.email_not_confirmed), so]);
       }
       // povratak sa Google naloga ili sa linka za potvrdu: izjava je data pre odlaska, pa se preuzima odmah
-      if(mine && mine.attested && mine.plan in PLANS) return doClaim(mine.plan);
+      if(mine && mine.attested) return doClaim();
       return renderSignedIn(user);
     }
     renderStart(mine);
