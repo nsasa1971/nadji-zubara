@@ -1,5 +1,25 @@
 [
  {
+  "adresa": "Dunavskih virova 34",
+  "clinic_id": "nova-biljana-sent-zemun-514d",
+  "custom_services": [],
+  "description": null,
+  "grad": "Zemun",
+  "hours": null,
+  "hours_text": null,
+  "lat": null,
+  "lng": null,
+  "naziv": "Biljana sent",
+  "paket": "osnovni",
+  "published_at": "2026-12-11T10:40:05.192855+00:00",
+  "services": [],
+  "socials": null,
+  "socials_text": null,
+  "status": "published",
+  "telefon": "+381649449035",
+  "website": null
+ },
+ {
   "adresa": "Petefi Šandor 18",
   "clinic_id": "nova-dr-babic-temerin-7d67",
   "custom_services": [],
