@@ -147,5 +147,625 @@
   "name": "VT Dental Clinic",
   "phone": "+381 63 8497639",
   "napomena": "Naziv promenjen i telefon dopunjen 11.12.2026. (u uvozu je bio prazan), po nalogu vlasnika sajta. Adresa stranice (slug) ostaje iz id-ja."
+ },
+ "imp-stomatoloska-ordinacija-arenadent-beograd": {
+  "phone": "+381 63 478386",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: PlanPlus)."
+ },
+ "imp-rdinacija-dentalne-medicine-duo-estetica-beograd": {
+  "phone": "+381 60 0687461",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: Stetoskop)."
+ },
+ "imp-stomatoloska-ordinacija-vilica-leon-dental-beograd": {
+  "phone": "+381 65 6222243",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: leondental.rs)."
+ },
+ "imp-stomatoloska-ordinacija-dr-dragoljub-vucic-beograd": {
+  "phone": "+381 11 3555353",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: CompanyWall)."
+ },
+ "imp-stomatoloska-ordinacija-kuca-lepih-osmeha-beograd": {
+  "phone": "+381 11 3513925",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: kucalepihosmeha.com)."
+ },
+ "imp-stomatoloska-ordinacija-spas-dent-beograd": {
+  "phone": "+381 64 2930034",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: 011info). Dodatni brojevi (sajt prikazuje samo prvi): +381 11 2390303."
+ },
+ "imp-stomatoloska-ordinacija-dr-spiric-beograd": {
+  "phone": "+381 64 1309991",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: 011info). Dodatni brojevi (sajt prikazuje samo prvi): +381 64 2206789, +381 11 3133617."
+ },
+ "imp-ordinacija-opste-stomatologije-dental-32-beograd": {
+  "phone": "+381 64 6355593",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: 011info / CompanyWall)."
+ },
+ "imp-opsta-ordinacija-dentalne-medicine-mozaik-osmeha-beograd": {
+  "phone": "+381 65 8893489",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: mozaikosmeha.rs). Dodatni brojevi (sajt prikazuje samo prvi): +381 11 7820062."
+ },
+ "imp-stomatoloska-ordinacija-dr-neda-nikolic-beograd": {
+  "phone": "+381 63 288511",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: GP Card). Dodatni brojevi (sajt prikazuje samo prvi): +381 11 2425619."
+ },
+ "imp-stomatoloska-ordinacija-dental-visit-beograd": {
+  "phone": "+381 61 2266106",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: CompanyWall / Pronadji u Srbiji). Dodatni brojevi (sajt prikazuje samo prvi): +381 11 3191623."
+ },
+ "imp-stomatoloska-ordinacija-bras-dent-beograd": {
+  "phone": "+381 11 7111711",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: PlanPlus)."
+ },
+ "imp-stomatoloska-ordinacija-dr-jovanovic-milos-beograd": {
+  "phone": "+381 64 1100483",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: dental-jovanovic.rs)."
+ },
+ "imp-opsta-ordinacija-dentalne-medicine-stamenkovic-dental-clinic-beograd": {
+  "phone": "+381 64 1323555",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: drstamenkovic.com (nova adresa na sajtu: Karađorđeva 79))."
+ },
+ "imp-stomatoloska-ordinacija-odonta-tim-beograd": {
+  "phone": "+381 69 3690869",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: PlanPlus)."
+ },
+ "imp-stomatoloska-ordinacija-art-dental-clinic-beograd": {
+  "phone": "+381 64 9816000",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: Belgrade Dental Rating)."
+ },
+ "imp-stomatoloska-ordinacija-za-parodontologiju-i-oralnu-medicinu-kadmos-beograd": {
+  "phone": "+381 60 7171752",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: 011info)."
+ },
+ "imp-stomatoloska-ordinacija-dr-silvija-milicic-beograd": {
+  "phone": "+381 63 7719665",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: drsilvijamilicic.rs)."
+ },
+ "imp-ordinacija-opste-stomatologije-filipovic-dental-beograd": {
+  "phone": "+381 64 1105593",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: 011info)."
+ },
+ "imp-stomatoloska-ordinacija-stomodeum-beograd": {
+  "phone": "+381 65 5186630",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: PlanPlus)."
+ },
+ "imp-stomatoloska-ordinacija-dr-vojinovic-beograd": {
+  "phone": "+381 64 2288645",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: drvojinovic.com)."
+ },
+ "imp-stomatoloska-ordinacija-navona-dent-beograd": {
+  "phone": "+381 63 8477937",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: 011info). Dodatni brojevi (sajt prikazuje samo prvi): +381 11 3977385."
+ },
+ "imp-stomatoloska-ordinacija-bojic-beograd": {
+  "phone": "+381 65 4511111",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: 011info). Dodatni brojevi (sajt prikazuje samo prvi): +381 11 4135131."
+ },
+ "imp-tomatoloska-ordinacija-wonderdent-beograd": {
+  "phone": "+381 62 778080",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: Mirandre)."
+ },
+ "imp-opsta-ordinacija-dentalne-medicine-klacar-dent-beograd": {
+  "phone": "+381 64 1867865",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: klacardent.rs)."
+ },
+ "imp-stomatoloska-ordinacija-dedent-beograd": {
+  "phone": "+381 65 3807898",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: dedent.rs). Dodatni brojevi (sajt prikazuje samo prvi): +381 11 3807898."
+ },
+ "imp-opsta-ordinacija-dentalne-medicine-helix-dent-beograd": {
+  "phone": "+381 65 5055040",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: stomatoloskeordinacije.rs). Dodatni brojevi (sajt prikazuje samo prvi): +381 11 2283530."
+ },
+ "imp-stomatoloska-ordinacija-appel-dental-beograd": {
+  "phone": "+381 63 681859",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: 011info)."
+ },
+ "imp-stomatoloska-ordinacija-incisivus-beograd": {
+  "phone": "+381 11 4037401",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: Wiener)."
+ },
+ "imp-tomatoloska-ordinacija-iz-oblasti-opste-stomatologije-jul-o-ski-beograd": {
+  "phone": "+381 11 2429344",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: Zubar Beograd)."
+ },
+ "imp-stomatoloska-ordinacija-allure-dent-beograd": {
+  "phone": "+381 11 4023638",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: allure.rs)."
+ },
+ "imp-stomatoloska-ordinacija-m-dental-centar-beograd": {
+  "phone": "+381 64 4987536",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: 011info)."
+ },
+ "imp-stomatoloska-ordinacija-dental-solution-beograd": {
+  "phone": "+381 64 1294683",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: Apartmani u Beogradu)."
+ },
+ "imp-specijalisticka-stomatoloska-ordinacija-dental-mint-beograd": {
+  "phone": "+381 63 211131",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: CompanyWall)."
+ },
+ "imp-stomatoloska-ordinacija-2m-dental-centar-beograd": {
+  "phone": "+381 64 4273917",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: 2mdentalcentar.rs). Dodatni brojevi (sajt prikazuje samo prvi): +381 11 4032939."
+ },
+ "imp-stomatoloska-ordinacija-apex-digital-centar-tm-beograd": {
+  "phone": "+381 60 0165050",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: 011info)."
+ },
+ "imp-stomatoloska-ordinacija-jm-dental-beograd": {
+  "phone": "+381 69 2314777",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: jmdental.rs). Dodatni brojevi (sajt prikazuje samo prvi): +381 11 3225170."
+ },
+ "imp-stomatoloska-ordinacija-videnta-beograd": {
+  "phone": "+381 64 1000366",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: CompanyWall)."
+ },
+ "imp-stomatoloska-ordinacija-dental-estetic-team-beograd": {
+  "phone": "+381 63 216480",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: drivacirovic.rs)."
+ },
+ "imp-specijalisticka-stomatoloska-ordinacija-dentart-plus-beograd": {
+  "phone": "+381 11 6302350",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: dentart.biz)."
+ },
+ "imp-specijalisticka-ordinacija-dentalne-medicine-ildente-beograd": {
+  "phone": "+381 64 9298606",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: PlanPlus). Dodatni brojevi (sajt prikazuje samo prvi): +381 11 6277567."
+ },
+ "imp-opsta-ordinacija-dentalne-medicine-smile-in-dental-beograd": {
+  "phone": "+381 63 8168883",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: PlanPlus). Dodatni brojevi (sajt prikazuje samo prvi): +381 11 2288680."
+ },
+ "imp-stomatoloska-ordinacija-dentnix-beograd-2": {
+  "phone": "+381 64 1520300",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: dentnix.rs). Dodatni brojevi (sajt prikazuje samo prvi): +381 11 3835436."
+ },
+ "imp-stomatoloska-ordinacija-zdravi-beli-beograd": {
+  "phone": "+381 61 1305407",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: zdravibeli.com)."
+ },
+ "imp-stomatoloska-ordinacija-hristov-beograd": {
+  "phone": "+381 11 3427454",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: drhristov.rs)."
+ },
+ "imp-stomatoloska-ordinacija-jovancevic-beograd": {
+  "phone": "+381 60 5660101",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: stomatologjovancevic.rs)."
+ },
+ "imp-stomatoloska-ordinacija-dr-radlovacki-beograd": {
+  "phone": "+381 11 3612415",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: protetica.com)."
+ },
+ "imp-stomatoloska-ordinacija-bgd-city-dental-beograd": {
+  "phone": "+381 62 777060",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: bcd.rs (nova adresa na sajtu: Kralja Milutina 34))."
+ },
+ "imp-stomatoloska-ordinacija-dr-djilas-olgica-beograd": {
+  "phone": "+381 63 285158",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: PlanPlus (Kraljice Natalije 48)). Dodatni brojevi (sajt prikazuje samo prvi): +381 11 3015776."
+ },
+ "imp-stomatoloska-ordinacija-dentalia-beograd": {
+  "phone": "+381 11 3037810",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: PlanPlus)."
+ },
+ "imp-opsta-ordinacija-dentalne-medicine-ordinacija-08-beograd": {
+  "phone": "+381 63 1157722",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: 011info). Dodatni brojevi (sajt prikazuje samo prvi): +381 11 2438503."
+ },
+ "imp-stomatoloska-ordinacija-dentalni-internacionalni-centar-lamartinova-beograd": {
+  "phone": "+381 60 4029111",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: dentalinternationalcenter.com). Dodatni brojevi (sajt prikazuje samo prvi): +381 11 4029099."
+ },
+ "imp-ordinacija-opste-dentalne-medicine-dental-perfekt-beograd": {
+  "phone": "+381 63 7740739",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: 011info)."
+ },
+ "imp-stomatoloska-ordinacija-dr-verica-najdanovic-terzic-beograd": {
+  "phone": "+381 11 3227734",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: PlanPlus)."
+ },
+ "imp-specijalisticka-stomatoloska-ordinacija-ivodent-beograd": {
+  "phone": "+381 11 3446008",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: ivodent.rs)."
+ },
+ "imp-stomatoloska-ordinacija-pejovic-dental-beograd": {
+  "phone": "+381 60 7571234",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: dental.simptomi.rs)."
+ },
+ "imp-ordinacija-opste-stomatologije-dentina-plus-beograd": {
+  "phone": "+381 62 497237",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: dentina.rs)."
+ },
+ "imp-stomatoloska-ordinacija-dental-corner-smile-beograd": {
+  "phone": "+381 64 2145353",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: dentalcornersmile.weebly.com)."
+ },
+ "imp-stomatoloska-ordinacija-iz-oblasti-opste-stomatologije-unident-pro-beograd": {
+  "phone": "+381 64 5311242",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: Pronadji u Srbiji). Dodatni brojevi (sajt prikazuje samo prvi): +381 65 6018019."
+ },
+ "imp-stomatoloska-ordinacija-dentazol-beograd": {
+  "phone": "+381 63 1731705",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: 011info). Dodatni brojevi (sajt prikazuje samo prvi): +381 11 2450836."
+ },
+ "imp-stomatoloska-ordinacija-dragovic-dental-beograd": {
+  "phone": "+381 64 4482737",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: 011info). Dodatni brojevi (sajt prikazuje samo prvi): +381 60 3293497, +381 11 2605727."
+ },
+ "imp-stomatoloska-ordinacija-dental-studio-leo-beograd": {
+  "phone": "+381 65 5132750",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: PlanPlus). Dodatni brojevi (sajt prikazuje samo prvi): +381 11 2433370."
+ },
+ "imp-stomatoloska-ordinacija-popovic-dr-goran-beograd": {
+  "phone": "+381 65 5156915",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: zubari.ioi.rs). Dodatni brojevi (sajt prikazuje samo prvi): +381 11 3511832."
+ },
+ "imp-stomatoloska-ordinacija-ortodent-digital-beograd": {
+  "phone": "+381 62 8720046",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: snimanjezubavracar.rs). Dodatni brojevi (sajt prikazuje samo prvi): +381 11 2440501."
+ },
+ "imp-stomatoloska-ordinacija-dr-jaksic-beograd": {
+  "phone": "+381 64 0002930",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: PlanPlus)."
+ },
+ "imp-stomatoloska-ordinacija-miodent-beograd": {
+  "phone": "+381 63 8500387",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: 011info)."
+ },
+ "imp-stomatoloska-ordinacija-zib-dental-beograd": {
+  "phone": "+381 66 9526116",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: CompanyWall)."
+ },
+ "imp-stomatoloska-ordinacija-finest-dental-beograd": {
+  "phone": "+381 69 2761402",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: PlanPlus)."
+ },
+ "imp-stomatoloska-ordinacija-brdo-osmeha-beograd": {
+  "phone": "+381 64 3218775",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: brdoosmeha.rs)."
+ },
+ "imp-stomatoloska-ordinacija-dental-imaging-beograd": {
+  "phone": "+381 11 3545768",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: dentalimaging.rs)."
+ },
+ "imp-stomatoloska-ordinacija-via-dental-beograd": {
+  "phone": "+381 65 8423368",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: viadental.rs)."
+ },
+ "imp-stomatoloska-ordinacija-sanjadent-beograd": {
+  "phone": "+381 64 1253901",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: sanjadent.rs)."
+ },
+ "imp-stomatoloska-ordinacija-sutic-beograd": {
+  "phone": "+381 11 2430441",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: drsutic.com)."
+ },
+ "imp-stomatoloska-ordinacija-mi-dental-beograd": {
+  "phone": "+381 60 3035544",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: 011info)."
+ },
+ "imp-stomatoloska-ordinacija-iz-oblasti-protetike-smile-smile-dental-beograd": {
+  "phone": "+381 63 633348",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: 011info)."
+ },
+ "imp-stomatoloska-ordinacija-dentissimo-beograd": {
+  "phone": "+381 66 214299",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: 011info)."
+ },
+ "imp-stomatoloska-ordinacija-beograd-bojana-ninic-martac-beograd": {
+  "phone": "+381 64 2472122",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: Moja Batajnica)."
+ },
+ "imp-stomatoloska-ordinacija-milan-mamuzic-beograd": {
+  "phone": "+381 63 341170",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: zubari.ioi.rs). Dodatni brojevi (sajt prikazuje samo prvi): +381 11 4085183."
+ },
+ "imp-stomatoloska-ordinacija-dental-curcic-beograd": {
+  "phone": "+381 11 4077198",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: PlanPlus)."
+ },
+ "imp-stomatoloska-ordinacija-aleksandra-kovacevic-pavlovic-beograd": {
+  "phone": "+381 64 2472342",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: PlanPlus)."
+ },
+ "imp-stomatoloska-ordinacija-iz-oblasti-bolesti-zuba-i-endodoncije-milosevic-dent-beograd": {
+  "phone": "+381 60 6788761",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: Dentalni Turizam Srbija)."
+ },
+ "imp-stomatoloska-ordinacija-iz-oblasti-opste-stomatologije-damjanov-dent-beograd": {
+  "phone": "+381 64 2291181",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: 011info). Dodatni brojevi (sajt prikazuje samo prvi): +381 11 2411921."
+ },
+ "imp-specijalisticka-stomatoloska-ordinacija-dudental-beograd": {
+  "phone": "+381 64 6829444",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: dudental.rs). Dodatni brojevi (sajt prikazuje samo prvi): +381 11 2504789."
+ },
+ "imp-ordinacija-opste-dentalne-medicine-mrsmile-beograd": {
+  "phone": "+381 66 134143",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: mrsmile.dental)."
+ },
+ "imp-stomatoloska-ordinacija-addent-beograd": {
+  "phone": "+381 64 9869266",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: ad-dent.com)."
+ },
+ "imp-stomatoloska-ordinacija-dentasan-beograd": {
+  "phone": "+381 63 393704",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: CompanyWall)."
+ },
+ "imp-stomatoloski-centar-janic-beograd": {
+  "phone": "+381 63 7730042",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: ordinacijajanic.rs). Dodatni brojevi (sajt prikazuje samo prvi): +381 69 3221086, +381 11 3221086, +381 11 3033977."
+ },
+ "imp-stomatoloska-ordinacija-seger-dental-beograd": {
+  "phone": "+381 60 5421005",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: PlanPlus)."
+ },
+ "imp-stomatoloska-ordinacija-bozidar-perovic-beograd": {
+  "phone": "+381 63 350353",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: 011info). Dodatni brojevi (sajt prikazuje samo prvi): +381 64 1106778, +381 11 3613213."
+ },
+ "imp-stomatoloska-ordinacija-keep-smiling-beograd": {
+  "phone": "+381 63 423943",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: keepsmiling.rs)."
+ },
+ "imp-stomatolska-ordinacija-iz-oblasti-ortopedije-vilica-dent-as-devic-beograd": {
+  "phone": "+381 69 3190780",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: 011info)."
+ },
+ "imp-ordinacija-opste-stomatologije-ortodent-digital-beograd-2": {
+  "phone": "+381 63 8465063",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: snimanjezubavracar.rs). Dodatni brojevi (sajt prikazuje samo prvi): +381 11 3441044."
+ },
+ "imp-stomatoloska-ordinacija-dental-center-peyton-beograd": {
+  "phone": "+381 63 8572575",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: 011info)."
+ },
+ "imp-opsta-ordinacija-dentalne-medicine-smile-lab-beograd": {
+  "phone": "+381 63 8921030",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: smilelab.rs)."
+ },
+ "imp-stomatoloska-ordinacija-dusan-kovacevic-beograd": {
+  "phone": "+381 64 1221972",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: 011info). Dodatni brojevi (sajt prikazuje samo prvi): +381 65 2087222, +381 11 4000456."
+ },
+ "imp-stomatoloska-ordinacija-sanident-plus-beograd": {
+  "phone": "+381 11 2407316",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: 011info)."
+ },
+ "imp-specijalisticka-ordinacija-dentalne-medicine-iz-oblasti-stomatoloske-protetike-proorto-dental-beograd": {
+  "phone": "+381 64 2182270",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: Dr Book)."
+ },
+ "imp-stomatoloska-ordinacija-dentville-beograd": {
+  "phone": "+381 62 477222",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: dentville.rs)."
+ },
+ "imp-stomatoloska-ordinacija-savadent-beograd": {
+  "phone": "+381 64 2934762",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: 011info). Dodatni brojevi (sajt prikazuje samo prvi): +381 64 2127511, +381 11 3038799."
+ },
+ "imp-ordinacija-opste-stomatologije-ortodent-digital-beograd": {
+  "phone": "+381 62 1653664",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: PlanPlus). Dodatni brojevi (sajt prikazuje samo prvi): +381 11 3132330."
+ },
+ "imp-opsta-ordinacija-dentalne-medicine-dental-ideal-beograd": {
+  "phone": "+381 65 2552525",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: dentalideal.rs)."
+ },
+ "imp-stomatoloska-ordinacija-iz-oblasti-opste-stomatologije-dental-center-001-bujanovac": {
+  "phone": "+381 63 8165859",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: Nađi Zubara)."
+ },
+ "imp-stomatoloska-ordinacija-vera-dent-bujanovac": {
+  "phone": "+381 63 7301275",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: CompanyWall)."
+ },
+ "imp-d-dentist-stoma-bujanovac": {
+  "phone": "+381 17 654328",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: zubari.cu.rs (Kosmetska 24))."
+ },
+ "imp-stomatoloska-ordinacija-vesna-dent-despotovac": {
+  "phone": "+381 64 0308040",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: CompanyWall)."
+ },
+ "imp-stomatoloska-ordinacija-dragana-petrovic-jagodina": {
+  "phone": "+381 65 5379637",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: Nađi Zubara)."
+ },
+ "imp-stomatoloska-ordinacija-dr-stojkov-kikinda": {
+  "phone": "+381 63 583709",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: dr-stojkov.ls.rs)."
+ },
+ "imp-opsta-ordinacija-dentalne-medicine-nova-dent-20-kladovo": {
+  "phone": "+381 62 1563050",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: CompanyWall)."
+ },
+ "imp-stomatoloska-ordinacija-white-dental-studio-kosjeric": {
+  "phone": "+381 63 642233",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: CompanyWall)."
+ },
+ "imp-ordinacija-opste-stomatologije-eremijev-kovacica": {
+  "phone": "+381 60 4488432",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: CompanyWall)."
+ },
+ "imp-stomatoloska-ordinacija-parodont-kragujevac": {
+  "phone": "+381 66 8201701",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: PlanPlus). Dodatni brojevi (sajt prikazuje samo prvi): +381 34 333506."
+ },
+ "imp-stomatoloska-ordinacija-dragana-svetozarevic-kragujevac": {
+  "phone": "+381 62 8676347",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: Doktor.rs)."
+ },
+ "imp-stomatoloska-ordinacija-dental-lux-kragujevac": {
+  "phone": "+381 63 1333366",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: Privredni imenik). Dodatni brojevi (sajt prikazuje samo prvi): +381 34 333366."
+ },
+ "imp-stomatoloska-ordinacija-lep-osmeh-dva-kragujevac": {
+  "phone": "+381 65 3572280",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: Privredni imenik)."
+ },
+ "imp-stomatoloska-ordinacija-djus-ic-dental-kraljevo": {
+  "phone": "+381 36 311507",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: zubari.cu.rs)."
+ },
+ "imp-stomatoloska-ordinacija-skydent-037-krusevac": {
+  "phone": "+381 37 432335",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: CompanyWall)."
+ },
+ "imp-stomatoloska-ordinacija-dentomaster-krusevac": {
+  "phone": "+381 37 433111",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: PlanPlus)."
+ },
+ "imp-stomatoloska-ordinacija-dental-studio-goran-antic-krusevac": {
+  "phone": "+381 63 7705976",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: Infobiz)."
+ },
+ "imp-stomatoloska-ordinacija-alfadent-037-krusevac": {
+  "phone": "+381 63 7795557",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: alfadent.org)."
+ },
+ "imp-stomatoloska-ordinacija-dr-zoran-gajic-krusevac": {
+  "phone": "+381 63 612267",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: Poslovni imenik Srbije). Dodatni brojevi (sajt prikazuje samo prvi): +381 62 8249674."
+ },
+ "imp-stomatoloska-ordinacija-plandent-krusevac": {
+  "phone": "+381 66 002875",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: PlanPlus)."
+ },
+ "imp-specijalisticka-stomatoloska-ordinacija-drenovac-krusevac": {
+  "phone": "+381 37 429418",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: drdrenovac.netlify.app)."
+ },
+ "imp-stomatoloska-ordinacija-dudas-segi-dr-tinde-kula": {
+  "phone": "+381 25 725195",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: yell.rs)."
+ },
+ "imp-ordinacija-opste-stomatologije-dr-malicevic-kula": {
+  "phone": "+381 61 1953877",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: CompanyWall)."
+ },
+ "imp-stomatoloska-ordinacija-aleksandar-ilic-loznica": {
+  "phone": "+381 15 889470",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: Imenik.rs). Dodatni brojevi (sajt prikazuje samo prvi): +381 15 883169."
+ },
+ "imp-ordinacija-opste-stomatologije-dr-zivancev-mol": {
+  "phone": "+381 64 2822335",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: CompanyWall)."
+ },
+ "imp-stomatoloska-ordinacija-dental-centar-zorana-negotin": {
+  "phone": "+381 62 212141",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: CompanyWall)."
+ },
+ "imp-stomatoloska-ordinacija-nilldent-nis": {
+  "phone": "+381 64 3222629",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: Doktor.rs)."
+ },
+ "imp-specijalisticka-stomatoloska-ordinacija-orto4u-novi-sad": {
+  "phone": "+381 66 6613168",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: orto4u.rs). Dodatni brojevi (sajt prikazuje samo prvi): +381 21 6613168."
+ },
+ "imp-specijalisticka-stomatoloska-ordinacija-ortis-novi-sad": {
+  "phone": "+381 66 6332796",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: ortis.co.rs). Dodatni brojevi (sajt prikazuje samo prvi): +381 21 6332796."
+ },
+ "imp-stomatoloska-ordinacija-dens-odzaci": {
+  "phone": "+381 25 883383",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: CompanyWall)."
+ },
+ "imp-stomatoloska-ordinacija-dr-darija-pancevo": {
+  "phone": "+381 69 2102800",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: CompanyWall)."
+ },
+ "imp-opsta-ordinacija-dentalne-medicine-eric-dental-centar-pancevo": {
+  "phone": "+381 62 407908",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: zubarpancevo.com)."
+ },
+ "imp-ordinacija-opste-stomatologije-nivadent-s-pancevo": {
+  "phone": "+381 64 1931782",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: CompanyWall)."
+ },
+ "imp-stomatoloska-ordinacija-unident-s-pancevo": {
+  "phone": "+381 60 3355466",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: 381info)."
+ },
+ "imp-ordinacija-opste-dentalne-medicine-galerija-osmeha-dr-repas-senta": {
+  "phone": "+381 62 1815469",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: Cybo)."
+ },
+ "imp-stomatoloska-ordinacija-dr-spasenija-mandic-sombor": {
+  "phone": "+381 64 1238831",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: Imdent)."
+ },
+ "imp-ordinacija-dentalne-medicine-iz-oblasti-opste-dentalne-medicine-ortis-dental-centar-sombor": {
+  "phone": "+381 65 3037305",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: stomatologija-ortis.rs). Dodatni brojevi (sajt prikazuje samo prvi): +381 25 303730."
+ },
+ "imp-opsta-ordinacija-dentalne-medicine-dr-elor-sremska-mitrovica": {
+  "phone": "+381 22 2101152",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: drelor.rs)."
+ },
+ "imp-opsta-ordinacija-dentalne-medicine-fis-dental-subotica": {
+  "phone": "+381 63 8834525",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: CompanyWall)."
+ },
+ "imp-specijalisticka-ordinacija-za-stomatolosku-protetiku-dental-house-subotica": {
+  "phone": "+381 24 571251",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: CompanyWall)."
+ },
+ "imp-ordinacija-opste-stomatologije-palic-dental-subotica": {
+  "phone": "+381 24 753478",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: palicdental.rs)."
+ },
+ "imp-specijalisticka-ordinacija-za-oralnu-hirurgiju-vogdent-subotica": {
+  "phone": "+381 24 4100202",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: CompanyWall)."
+ },
+ "imp-stomatoloska-ordinacija-zunic-subotica": {
+  "phone": "+381 24 762519",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: CompanyWall)."
+ },
+ "imp-ordinacija-opste-stomatologije-irena-horvat-subotica": {
+  "phone": "+381 24 524529",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: Imenik.rs)."
+ },
+ "imp-stomatoloska-ordinacija-dr-nenad-rakic-valjevo": {
+  "phone": "+381 64 1518293",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: ls.rs)."
+ },
+ "imp-ordinacija-opste-stomatologije-markovic-dentist-vrbas": {
+  "phone": "+381 63 649655",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: Moja Firma). Dodatni brojevi (sajt prikazuje samo prvi): +381 21 706506."
+ },
+ "imp-specijalisticka-stomatoloska-ordinacija-dr-josic-vrsac": {
+  "phone": "+381 13 837628",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: ortodoncijavrsac.com)."
+ },
+ "imp-stomatoloska-ordinacija-djordjevic-bozidara-zajecar": {
+  "phone": "+381 19 432222",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: Privredni imenik)."
+ },
+ "imp-ordinacija-opste-stomatologije-eladent-zrenjanin": {
+  "phone": "+381 23 511928",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: ordinacije.info)."
+ },
+ "imp-stomatoloska-ordinacija-dental-garden-zrenjanin": {
+  "phone": "+381 69 761070",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: dentalgarden.rs)."
+ },
+ "imp-stomatoloska-ordinacija-s-dental-plus-023-zrenjanin": {
+  "phone": "+381 65 2105577",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: sdentalplus.rs)."
+ },
+ "imp-stomatoloska-ordinacija-dr-jelena-jokic-zrenjanin": {
+  "phone": "+381 63 7078288",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: MeDisCard). Dodatni brojevi (sajt prikazuje samo prvi): +381 23 510621."
+ },
+ "imp-opsta-ordinacija-dentalne-medicine-milinkovic-sabac": {
+  "phone": "+381 62 336344",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: YouTube (zvanična prezentacija))."
+ },
+ "imp-stomatoloska-ordinacija-todorovic-mjm-sabac": {
+  "phone": "+381 60 3392959",
+  "napomena": "Telefon dopunjen 11.12.2026. (izvor: CompanyWall)."
  }
 }
