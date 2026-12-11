@@ -1,10 +1,9 @@
-/* Dodajte ordinaciju: izbor paketa, polja po paketu, provera pre slanja, naslov mejla. */
+/* Dodajte ordinaciju: provera da li je već na listi, provera pre slanja, naslov mejla. Bez izbora paketa pre registracije. */
 (function () {
   var form = document.getElementById('addForm');
   if (!form) return;
   var $ = function (id) { return document.getElementById(id); };
   var plus = $('plusFields'), subj = $('f-subject'), naziv = $('f-naziv'), err = $('formErr'), opis = $('f-opis'), cnt = $('opisCount');
-  var radios = form.querySelectorAll('input[name=paket]');
   /* Nalog (migracija 130): e-adresa + lozinka ili Google. Prijava se šalje sa izjavom o ovlašćenju (consent_version se završava na '-ovl'),
      pa se posle objave ordinacija sama povezuje sa potvrđenom e-adresom (claim_new_clinics_by_email). Lozinka se NE šalje u Netlify obrazac:
      polje nema atribut name. Bez Supabase biblioteke (ili bez owner-auth.js) forma radi kao ranije, bez naloga. */
@@ -14,8 +13,8 @@
   var signedUser = null;            // prijavljen i potvrđen nalog (npr. povratak sa Google naloga)
   var cap = ACCOUNTS ? TS.mount($('tsBox')) : null;
 
-  function pkg() { var r = form.querySelector('input[name=paket]:checked'); return r ? r.value : 'profil-plus'; }
-  function label(p) { return p === 'osnovni' ? 'Osnovni' : 'Profil+'; }
+  // Zahtev se šalje sa dodatnim (neobaveznim) poljima; paket se ne bira. Interna oznaka 'profil-plus' samo omogućava da se ta polja sačuvaju.
+  function pkg() { return 'profil-plus'; }
 
   function apply() {
     var p = pkg(), isPlus = p === 'profil-plus';
@@ -23,25 +22,31 @@
     // polja koja ne pripadaju izabranom paketu su onemogućena, pa se ne šalju
     form.querySelectorAll('[data-p=plus]').forEach(function (el) { el.disabled = !isPlus; });
     var n = naziv.value.trim().replace(/\s+/g, ' ').slice(0, 80);
-    subj.value = 'Nova ordinacija (' + label(p) + ')' + (n ? ': ' + n : '');
+    subj.value = 'Nova ordinacija' + (n ? ': ' + n : '');
     err.hidden = true;
-    try { sessionStorage.setItem('nz_paket', p); } catch (e) {}
   }
 
-  // ?paket=osnovni|profil-plus (podrazumevano Profil+)
-  var q = new URLSearchParams(location.search).get('paket');
-  if (q === 'osnovni') $('pk-osn').checked = true; else $('pk-plus').checked = true;
-  // Izabrana kartica se označava klasom (ne samo :has(), koje stariji telefoni ne podržavaju); klik bilo gde na kartici bira paket
-  function markCards() { form.querySelectorAll('.pkg-card').forEach(function (c) { var r = c.querySelector('input[name=paket]'); c.classList.toggle('is-selected', !!(r && r.checked)); }); }
-  radios.forEach(function (r) {
-    r.addEventListener('change', function () { markCards(); apply(); });
-    var card = r.closest('.pkg-card');
-    if (card) card.addEventListener('click', function (e) { if (e.target !== r && !r.checked) { r.checked = true; r.dispatchEvent(new Event('change', {bubbles: true})); } });
-  });
   naziv.addEventListener('input', apply);
-  markCards();
   opis.addEventListener('input', function () { cnt.textContent = opis.value.length + ' / 600'; });
   apply();
+
+  // Korak "Da li je već na listi?": forma se otvara tek posle "Nije na listi, nastavi" (ili kad se vraćamo sa Google naloga)
+  var dupStep = $('dupStep');
+  function showForm(focus) {
+    if (dupStep) dupStep.hidden = true;
+    form.hidden = false;
+    if (focus) { try { naziv.focus(); } catch (e) {} }
+  }
+  if (dupStep && typeof NZSearch !== 'undefined') {
+    NZSearch.mount($('dupSearch'), {
+      pickLabel: 'Već je na listi: preuzmi',
+      hint: 'Upišite naziv ordinacije (bar dva slova).',
+      emptyText: 'Nema ordinacije sa tim nazivom. Možete nastaviti.',
+      onPick: function (c) { location.href = 'preuzmi.html?id=' + encodeURIComponent(c.id); }
+    });
+    $('dupNone').addEventListener('click', function () { showForm(true); });
+  } else { showForm(false); }
+  try { if (localStorage.getItem(DRAFT_KEY)) showForm(false); } catch (e) {}
 
   var LINK = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|rs|net|org|info|me)\b)/i;
   function bad(el, msg) { err.textContent = msg; err.hidden = false; try { el.focus(); } catch (e) {} return false; }
@@ -235,7 +240,6 @@
   function restoreDraft(d){
     var set = function(id, val){ var n = $(id); if(n && val != null) n.value = val; };
     set('f-naziv', d.naziv); set('f-grad', d.grad); set('f-adresa', d.adresa); set('f-telefon', d.telefon); set('f-osoba', d.contact_person);
-    if(d.paket === 'osnovni') $('pk-osn').checked = true; else $('pk-plus').checked = true;
     set('f-radno', d.hours_text); set('f-opis', d.description); set('f-sajt', d.website); set('f-mreze', d.socials_text);
     set('f-druge', (d.custom_services || []).join(', '));
     form.querySelectorAll('input[name=usluge]').forEach(function(i){ i.checked = (d.services || []).indexOf(i.value) >= 0; });

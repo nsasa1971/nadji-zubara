@@ -91,11 +91,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function paint(){
     const b = btn(); if(!b) return;
-    const dot = document.getElementById('acctDot'), mobA = document.getElementById('mobAcct'), mobO = document.getElementById('mobOut');
+    const dot = document.getElementById('acctDot');
     b.setAttribute('aria-label', loggedIn ? 'Prijava za ordinacije (prijavljeni ste)' : 'Prijava za ordinacije');
     if(dot) dot.hidden = !loggedIn;
-    if(mobA){ mobA.textContent = loggedIn ? 'Moja ordinacija' : 'Prijava za ordinacije'; mobA.setAttribute('href', loggedIn ? '#' : 'moj-nalog.html'); }
-    if(mobO) mobO.hidden = !loggedIn;
+    // jedna stavka u meniju: "Za ordinacije" (prijavljen: "Moja ordinacija")
+    document.querySelectorAll('a.nav-cta').forEach(a => { a.textContent = loggedIn ? 'Moja ordinacija' : 'Za ordinacije'; });
   }
 
   const pop = () => document.getElementById('acctPop');
@@ -112,18 +112,28 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   function logoutBtn(){ const b = mk('button', 'acct-pop-item', 'Odjavi se'); b.type = 'button'; b.addEventListener('click', signOut); return b; }
 
+  // Ordinacije prijavljenog naloga: {state:'nosession'|'unavailable'|'error'|'ok', ids}
+  async function resolveClinics(){
+    const c = await getSb();
+    if(!c) return { state: 'unavailable', ids: [] };
+    let session = null;
+    try{ const r = await c.auth.getSession(); session = r.data && r.data.session; }catch(e){}
+    if(!session){ loggedIn = false; paint(); return { state: 'nosession', ids: [] }; }
+    const { data, error } = await c.from('claims').select('clinic_id').eq('status', 'verified');
+    if(error) return { state: 'error', ids: [] };
+    return { state: 'ok', ids: Array.from(new Set((data || []).map(r => r.clinic_id))) };
+  }
+  window.NZAcct = { isLoggedIn: () => loggedIn, resolveClinics };
+
   // "Moja ordinacija": jedna → izmena profila; više → spisak (Moj nalog); nijedna → poruka
   async function myClinic(){
     openPop();
     setPop([mk('p', 'acct-pop-msg', 'Učitavanje…')]);
-    const c = await getSb();
-    if(!c){ setPop([mk('p', 'acct-pop-msg', 'Prijava trenutno nije dostupna. Pokušajte ponovo.'), logoutBtn()]); return; }
-    let session = null;
-    try{ const r = await c.auth.getSession(); session = r.data && r.data.session; }catch(e){}
-    if(!session){ loggedIn = false; paint(); location.href = '/moj-nalog.html'; return; }
-    const { data, error } = await c.from('claims').select('clinic_id').eq('status', 'verified');
-    if(error){ setPop([mk('p', 'acct-pop-msg', 'Podaci trenutno nisu dostupni. Pokušajte ponovo kasnije.'), logoutBtn()]); return; }
-    const ids = Array.from(new Set((data || []).map(r => r.clinic_id)));
+    const r = await resolveClinics();
+    if(r.state === 'unavailable'){ setPop([mk('p', 'acct-pop-msg', 'Prijava trenutno nije dostupna. Pokušajte ponovo.'), logoutBtn()]); return; }
+    if(r.state === 'nosession'){ location.href = '/moj-nalog.html'; return; }
+    if(r.state === 'error'){ setPop([mk('p', 'acct-pop-msg', 'Podaci trenutno nisu dostupni. Pokušajte ponovo kasnije.'), logoutBtn()]); return; }
+    const ids = r.ids;
     if(ids.length === 1){ location.href = '/izmena-profila.html?id=' + encodeURIComponent(ids[0]); return; }
     if(ids.length > 1){ location.href = '/moj-nalog.html'; return; }
     const a = mk('a', 'acct-pop-item', 'Pronađi svoju ordinaciju'); a.href = '/pretraga.html';
@@ -149,10 +159,14 @@ document.addEventListener('DOMContentLoaded', () => {
       const p = pop(); if(p && !p.hidden){ closePop(); return; }
       showMenu();
     });
-    const mobA = document.getElementById('mobAcct'), mobO = document.getElementById('mobOut');
-    if(mobA) mobA.addEventListener('click', e => { if(!loggedIn) return; e.preventDefault(); const m = document.getElementById('mobileNav'); if(m) m.classList.remove('open'); const bg = document.getElementById('burgerBtn'); if(bg && typeof ICONS !== 'undefined') bg.innerHTML = ICONS.menu; myClinic(); });
-    if(mobO) mobO.addEventListener('click', e => { e.preventDefault(); const m = document.getElementById('mobileNav'); if(m) m.classList.remove('open'); signOut(); });
-    document.addEventListener('click', e => { const p = pop(); if(p && !p.hidden && !p.contains(e.target) && !b.contains(e.target) && !(e.target.closest && e.target.closest('#mobAcct'))) closePop(); });
+    document.querySelectorAll('a.nav-cta').forEach(a => a.addEventListener('click', e => {
+      if(!loggedIn) return;   // neprijavljen: običan link na stranicu "Za ordinacije"
+      e.preventDefault();
+      const m = document.getElementById('mobileNav'); if(m) m.classList.remove('open');
+      const bg = document.getElementById('burgerBtn'); if(bg && typeof ICONS !== 'undefined') bg.innerHTML = ICONS.menu;
+      myClinic();
+    }));
+    document.addEventListener('click', e => { const p = pop(); if(p && !p.hidden && !p.contains(e.target) && !b.contains(e.target) && !(e.target.closest && e.target.closest('a.nav-cta'))) closePop(); });
     document.addEventListener('keydown', e => { if(e.key === 'Escape'){ const p = pop(); if(p && !p.hidden){ closePop(); b.focus(); } } });
     if(loggedIn){
       // sesija je već sačuvana: proveri je u pauzi, da znak ne ostane ako je istekla
