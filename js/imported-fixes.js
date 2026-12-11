@@ -320,7 +320,7 @@ const IMPORTED_FIXES = {
   "phone": "+381 11 3229069"
  },
  "imp-stomatoloska-ordinacija-dr-ljiljana-milutinovic-valjevo": {
-  "phone": "+381 14 222425"
+  "phone": "+381 63 437014"
  },
  "imp-stomatoloska-ordinacija-dr-neda-nikolic-beograd": {
   "phone": "+381 63 288511"
