@@ -1614,3 +1614,24 @@ body:has(.adm-upd) .site-header{top:var(--adm-upd-h,0)}
 .nzs-main span{display:block;font-weight:500;color:#64748B;margin-top:2px;font-size:14px;}
 .nzs-item .btn{width:100%;box-sizing:border-box;}
 .nzs-note{margin:8px 0 0;font-size:14px;color:#475569;}
+
+/* Admin: izmene vlasnika (već objavljeno) — bez horizontalnog skrola na 360 px */
+.oe-card{max-width:100%;min-width:0;box-sizing:border-box;overflow-wrap:anywhere;word-break:break-word}
+.oe-card *{min-width:0;max-width:100%}
+.oe-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.oe-title{min-width:0;flex:1 1 200px}
+.oe-sub{color:var(--muted);font-size:14px}
+.oe-row{margin:8px 0;min-width:0}
+.oe-label{color:var(--muted);font-size:13px;display:block}
+.oe-val{font-size:14px;font-weight:400;line-height:1.45;color:var(--text,inherit);overflow-wrap:anywhere;word-break:break-word}
+.oe-line{margin:1px 0}
+.oe-val a{color:var(--primary-dark,var(--primary));text-decoration:underline;overflow-wrap:anywhere;word-break:break-word}
+.oe-actions{margin-top:12px}
+.oe-confirm{margin:0 0 10px;font-size:14px}
+.oe-confirm-btns{display:flex;gap:8px;flex-wrap:wrap}
+
+/* Admin: dugački linkovi, e-adrese i nazivi se prelamaju na svim tabovima (360 px) */
+.adm-app,.adm-app .info-card{min-width:0;max-width:100%;box-sizing:border-box}
+.adm-app .info-card,.adm-app .info-card *{overflow-wrap:anywhere;word-break:break-word}
+.adm-app .info-card button,.adm-app .info-card .btn{overflow-wrap:normal;word-break:normal}
+.adm-app .info-card div,.adm-app .info-card span,.adm-app .info-card strong,.adm-app .info-card p{min-width:0;max-width:100%}
