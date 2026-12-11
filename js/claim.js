@@ -106,6 +106,7 @@
         el('label', {class:'oa-check'}, [terms, el('span', {}, ['Slažem se sa ', el('a', {href:'uslovi.html', target:'_blank', rel:'noopener'}, 'uslovima korišćenja'), ' i ',
           el('a', {href:'privatnost.html', target:'_blank', rel:'noopener'}, 'obaveštenjem o privatnosti'), ' (nacrt).'])])
       ]),
+      ownerPlusNote(),
       btn, msg, el('div', {class:'oa-links'}, [out])
     ]));
     btn.addEventListener('click', () => {
