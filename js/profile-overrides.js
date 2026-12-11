@@ -18,8 +18,11 @@ function applyProfileToClinic(c, p, imagePaths){
   c.verified = true;   // "Preuzet profil" (isti uslov koristi filter u pretrazi)
   if(p.name){ c.name = p.name; c.logoInitials = initialsFromName(p.name); }
   if(p.address){
+    // ista adresa u drugom zapisu (veličina slova, zarezi, grad na kraju): koordinate i dalje važe, pin ostaje.
+    // Stvarno drugačija adresa: koordinate pripadaju staroj adresi, pa se pin skriva dok admin ne unese nove.
+    const same = sameAddress(c.address, p.address, c.city);
     c.address = p.address;
-    c.coordsVerified = false;   // koordinate pripadaju staroj adresi: pin se skriva dok se ne regenerišu
+    if(!same) c.coordsVerified = false;
   }
   if(p.phones){ c.phones = p.phones; c.phone = p.phones[0]; }
   if(p.hours){
