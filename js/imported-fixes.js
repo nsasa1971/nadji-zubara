@@ -64,6 +64,9 @@ const IMPORTED_FIXES = {
  "imp-stomatoloska-ordinacija-duo-dent-beograd": {
   "phone": "+381 11 2276989"
  },
+ "imp-stomatoloska-ordinacija-eminent-dent-beograd": {
+  "phone": "+381 69 3559563"
+ },
  "imp-stomatoloska-ordinacija-eurodent-mandic-mladen-beograd": {
   "phone": "+381 11 2687164"
  },
