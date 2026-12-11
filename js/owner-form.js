@@ -591,12 +591,15 @@
     const w0 = bmp.width || bmp.naturalWidth, h0 = bmp.height || bmp.naturalHeight;
     if(!w0 || !h0) throw new Error('Slika se ne može otvoriti. Izaberite drugu.');
     if(cfg.minW && w0 < cfg.minW) throw new Error('Slika je premala: najmanje ' + cfg.minW + ' px širine (vaša je ' + w0 + ' px).');
-    const k = Math.min(1, cfg.maxW / w0, cfg.maxH / h0);
-    const w = Math.max(1, Math.round(w0 * k)), h = Math.max(1, Math.round(h0 * k));
+    // logo: prazne (providne ili jednobojne) margine se seku, da logo popuni okvir
+    const crop = cfg.kind === 'logo' ? PF.logoRect(bmp, w0, h0) : null;
+    const sx = crop ? crop.x : 0, sy = crop ? crop.y : 0, sw = crop ? crop.w : w0, sh = crop ? crop.h : h0;
+    const k = Math.min(1, cfg.maxW / sw, cfg.maxH / sh);
+    const w = Math.max(1, Math.round(sw * k)), h = Math.max(1, Math.round(sh * k));
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
     const ctx = cv.getContext('2d');
     const toBlob = (type, q) => new Promise(res => cv.toBlob(res, type, q));
-    ctx.clearRect(0, 0, w, h); ctx.drawImage(bmp, 0, 0, w, h);
+    ctx.clearRect(0, 0, w, h); ctx.drawImage(bmp, sx, sy, sw, sh, 0, 0, w, h);
     let blob = null, type = 'image/webp';
     for(const q of [0.85, 0.75, 0.62, 0.5]){
       blob = await toBlob('image/webp', q);
@@ -606,7 +609,7 @@
     }
     if(!blob){   // JPEG nema providnost: bela podloga
       type = 'image/jpeg';
-      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(bmp, 0, 0, w, h);
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(bmp, sx, sy, sw, sh, 0, 0, w, h);
       for(const q of [0.85, 0.75, 0.62, 0.5]){ blob = await toBlob('image/jpeg', q); if(blob && blob.size <= cfg.target) break; }
     }
     if(!blob || blob.size > MAX_BYTES) throw new Error('Slika se ne može obraditi. Izaberite drugu.');

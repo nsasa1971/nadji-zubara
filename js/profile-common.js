@@ -138,6 +138,60 @@ const PF = (function(){
     }).catch(() => ({logos:{}, covers:{}}));
   }
 
+  /* Logo: uklanjanje praznih margina (providnih ili jednobojnih), da logo popuni okvir umesto da lebdi u sredini velike slike.
+     logoBounds vraća pravougaonik sa sadržajem (uz malu marginu) ili null kad nema šta da se skrati ili pozadina nije jasna
+     (uglovi nisu providni ni približno iste boje). Isto se koristi pri otpremanju (owner-form.js) i pri prikazu starijih logoa. */
+  function logoBounds(data, w, h){
+    if(!data || w < 8 || h < 8) return null;
+    const at = (x, y) => { const i = (y * w + x) * 4; return [data[i], data[i + 1], data[i + 2], data[i + 3]]; };
+    const corners = [at(0, 0), at(w - 1, 0), at(0, h - 1), at(w - 1, h - 1)];
+    const dist = (a, b) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]);
+    const transparentBg = corners.every(c => c[3] < 16);
+    const opaqueBg = !transparentBg && corners.every(c => c[3] >= 200 && dist(c, corners[0]) <= 36);
+    if(!transparentBg && !opaqueBg) return null;
+    const bg = corners[0];
+    const isBg = (i) => data[i + 3] < 16 || (opaqueBg && Math.abs(data[i] - bg[0]) + Math.abs(data[i + 1] - bg[1]) + Math.abs(data[i + 2] - bg[2]) <= 36);
+    // red/kolona sadrže sadržaj tek ako ima bar 2 piksela koja nisu pozadina (otporno na usamljen šum)
+    const rowHas = y => { let n = 0; for(let x = 0; x < w; x++){ if(!isBg((y * w + x) * 4) && ++n >= 2) return true; } return false; };
+    const colHas = x => { let n = 0; for(let y = 0; y < h; y++){ if(!isBg((y * w + x) * 4) && ++n >= 2) return true; } return false; };
+    let y0 = 0, y1 = h - 1, x0 = 0, x1 = w - 1;
+    while(y0 < y1 && !rowHas(y0)) y0++;
+    while(y1 > y0 && !rowHas(y1)) y1--;
+    while(x0 < x1 && !colHas(x0)) x0++;
+    while(x1 > x0 && !colHas(x1)) x1--;
+    const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
+    if(cw < 4 || ch < 4) return null;
+    const pad = Math.max(2, Math.round(Math.max(cw, ch) * 0.03));
+    const x = Math.max(0, x0 - pad), y = Math.max(0, y0 - pad);
+    const rw = Math.min(w, x1 + pad + 1) - x, rh = Math.min(h, y1 + pad + 1) - y;
+    if(rw >= w * 0.94 && rh >= h * 0.94) return null;   // nema se šta skratiti
+    return {x, y, w: rw, h: rh};
+  }
+  // isto za učitanu sliku (ImageBitmap ili <img>): vraća pravougaonik ili null
+  function logoRect(src, w, h){
+    if(!w || !h || w * h > 16e6) return null;
+    try{
+      const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d', {willReadFrequently:true}); ctx.drawImage(src, 0, 0);
+      return logoBounds(ctx.getImageData(0, 0, w, h).data, w, h);
+    }catch(e){ return null; }
+  }
+  // starija slika sa prazninom (već otpremljen logo): skratite je pri prikazu; bilo koja greška = original
+  const trimCache = {};
+  function trimLogo(url){
+    if(trimCache[url]) return trimCache[url];
+    trimCache[url] = fetch(url).then(r => r.ok ? r.blob() : Promise.reject(new Error('http'))).then(b => createImageBitmap(b)).then(bmp => {
+      const w = bmp.width, h = bmp.height;
+      const r = logoRect(bmp, w, h);
+      if(!r) return url;
+      const out = document.createElement('canvas'); out.width = r.w; out.height = r.h;
+      out.getContext('2d').drawImage(bmp, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
+      const du = out.toDataURL('image/webp', 0.92);
+      return /^data:image\//.test(du) ? du : url;
+    }).catch(() => url);
+    return trimCache[url];
+  }
+
   // Potpisani URL-ovi (privatan bucket); keš u memoriji dok ne isteknu.
   const urlCache = {};
   function signUrls(paths){
@@ -260,5 +314,5 @@ const PF = (function(){
     }, true);
   }
 
-  return {recordView, recordCall, initCallTracking, PRICE_CATEGORIES, configured, claimState, myVerifiedClaim, normalizePhone, cleanProfile, fetchProfiles, fetchImages, fetchBrand, signUrls, withTimeout, HOURS_KEYS, SOCIAL_KEYS};
+  return {recordView, recordCall, initCallTracking, PRICE_CATEGORIES, configured, claimState, logoBounds, logoRect, trimLogo, myVerifiedClaim, normalizePhone, cleanProfile, fetchProfiles, fetchImages, fetchBrand, signUrls, withTimeout, HOURS_KEYS, SOCIAL_KEYS};
 })();
