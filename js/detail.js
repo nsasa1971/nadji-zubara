@@ -187,17 +187,22 @@ function renderClinic(c){
       srcNote.style.display = 'none';
     }
   }
-  document.getElementById('servicesList').innerHTML = serviceKeys.map(slug => `
-    <li>
-      <span class="s-name"><span class="icon-wrap" style="background:var(--primary-light);color:var(--primary-dark);">${serviceIcon(slug)}</span> <a class="s-link" href="pretraga.html?service=${encodeURIComponent(slug)}" title="Sve ordinacije: ${serviceName(slug)}">${serviceName(slug)}</a></span>
-    </li>`).join('');
-  // sopstvene usluge vlasnika (običan tekst; ne ulaze u /usluge/ ni u filtere)
+  // grupe usluga: ikonica i naslov grupe, pa jednostavan spisak sa crticama (bez ikonica)
   const svcList = document.getElementById('servicesList');
-  customServices.forEach(name => {
-    const wrap = el('span', {class:'icon-wrap', style:'background:var(--primary-light);color:var(--primary-dark);'});
-    wrap.innerHTML = ICONS.tooth;   // statična ikona iz icons.js, bez korisničkog teksta
-    svcList.appendChild(el('li', {}, [el('span', {class:'s-name'}, [wrap, document.createTextNode(' ' + name)])]));
+  svcList.textContent = '';
+  groupServices(serviceKeys).forEach(g => {
+    const ic = el('span', {class:'icon-wrap'}); ic.innerHTML = serviceIcon(g.key);   // statična ilustracija iz kataloga
+    const head = el('div', {class:'svc-head'}, [ic, el('a', {class:'s-link', href:'pretraga.html?service=' + encodeURIComponent(g.key), title:'Sve ordinacije: ' + g.name}, g.name)]);
+    const kids = [head];
+    if(g.items.length) kids.push(el('ul', {class:'svc-items'}, g.items.map(n => el('li', {}, n))));
+    svcList.appendChild(el('li', {class:'svc-group'}, kids));
   });
+  // sopstvene usluge vlasnika: posebna grupa "Ostale usluge" (običan tekst; ne ulaze u /usluge/ ni u filtere)
+  if(customServices.length){
+    const ic = el('span', {class:'icon-wrap'}); ic.innerHTML = ICONS.tooth;   // statična ikona iz icons.js, bez korisničkog teksta
+    svcList.appendChild(el('li', {class:'svc-group'}, [el('div', {class:'svc-head'}, [ic, el('span', {}, 'Ostale usluge')]),
+      el('ul', {class:'svc-items'}, customServices.map(n => el('li', {}, n)))]));
+  }
 
   renderProfileExtras(c);
   renderPriceList(c);

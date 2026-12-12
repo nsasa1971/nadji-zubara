@@ -81,6 +81,17 @@ function serviceIcon(key){
 function knownServices(keys){
   return (Array.isArray(keys) ? keys : []).filter(k => SERVICE_INDEX[k]);
 }
+// Usluge ordinacije grupisane po kategorijama, u redosledu kataloga: [{key, name, items:[nazivi podusluga]}].
+// Kategorija bez izabranih podusluga (ordinacija je navela celu kategoriju) ima prazan spisak.
+function groupServices(keys){
+  const have = new Set(knownServices(keys));
+  const out = [];
+  SERVICE_CATALOG.forEach(cat => {
+    const items = cat.subservices.filter(sv => have.has(sv.key)).map(sv => sv.name);
+    if(have.has(cat.key) || items.length) out.push({key:cat.key, name:cat.name, items});
+  });
+  return out;
+}
 // Da li ordinacija ima uslugu: ključ kategorije obuhvata i njene podusluge.
 function clinicHasService(c, key){
   const own = c.services || [];

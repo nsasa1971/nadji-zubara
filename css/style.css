@@ -564,6 +564,16 @@ svg{display:block;}
 .services-list .s-name .icon-wrap{width:38px;height:38px;border-radius:10px;}
 .services-list .s-name .icon-wrap img{display:block;width:32px;height:32px;}
 .services-list .s-price{color:var(--muted);font-size:13.5px;}
+/* usluge ordinacije: grupa = ikonica + naslov, ispod jednostavan spisak sa crticama */
+.svc-groups{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:24px}
+.svc-group{min-width:0}
+.svc-head{display:flex;align-items:center;gap:12px;font-weight:700;font-size:17px;line-height:1.3;color:var(--navy)}
+.svc-head .icon-wrap{width:38px;height:38px;border-radius:10px;background:var(--primary-light);color:var(--primary-dark);display:inline-flex;align-items:center;justify-content:center;flex-shrink:0}
+.svc-head .icon-wrap img,.svc-head .icon-wrap svg{display:block;width:32px;height:32px}
+.svc-head>a,.svc-head>span:last-child{min-width:0;overflow-wrap:anywhere}
+.svc-items{list-style:none;margin:8px 0 0;padding:0 0 0 50px;display:flex;flex-direction:column;gap:6px;font-size:14.5px;font-weight:400;line-height:1.45;color:var(--text)}
+.svc-items li{display:flex;gap:8px;min-width:0;overflow-wrap:anywhere}
+.svc-items li::before{content:"–";flex-shrink:0;color:var(--muted)}
 
 .review-item{padding:20px 0;border-bottom:1px solid var(--border);}
 .review-item:last-child{border-bottom:none;}
@@ -1515,6 +1525,10 @@ a.tag-link:hover,a.tag-link:focus-visible{background:var(--primary-light);border
 .nc-kv{display:flex;flex-direction:column;margin:6px 0;font-size:14px;overflow-wrap:anywhere}
 .nc-kv span{font-size:12.5px;color:var(--muted)}
 .nc-kv b{font-weight:600;color:var(--navy);white-space:pre-wrap}
+.nc-svc .svc-groups{gap:14px;margin-top:6px}
+.nc-svc .svc-head{font-size:15px}
+.nc-svc .svc-head span:not(.icon-wrap){font-size:15px;color:var(--navy)}
+.nc-svc .svc-items{font-size:14px;padding-left:50px}
 .nc-edit{margin-top:14px;padding-top:12px;border-top:1px solid var(--border)}
 .nc-edit[hidden]{display:none}
 .nc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;margin-bottom:10px}
