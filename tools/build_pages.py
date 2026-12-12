@@ -32,6 +32,7 @@ import unicodedata
 from collections import Counter, defaultdict
 from pathlib import Path
 from urllib.parse import quote
+from urllib.parse import quote
 
 # ---------------------------------------------------------------------------
 # Jedino mesto gde se definiše adresa sajta.
@@ -766,6 +767,18 @@ def robots():
     return f"User-agent: *\nAllow: /\n\nSitemap: {url('/sitemap.xml')}\n"
 
 
+def static_paths_js(pairs):
+    """js/static-paths.js: id -> '<grad>' (slug iz id-ja) ili '<grad>/<slug>' (kad se razlikuje). Čita ga clinicHref() u js/data.js."""
+    m = {}
+    for cid, pth in sorted(pairs):
+        city, slug = pth.strip('/').split('/')
+        m[cid] = city if slug == clinic_slug({'id': cid}, city) else f'{city}/{slug}'
+    body = json.dumps(m, ensure_ascii=False, separators=(',', ':'), sort_keys=True)
+    return ('/* GENERISANO (tools/build_pages.py), ne menjati ručno. Ordinacije koje imaju statičnu stranicu:\n'
+            '   id -> "<grad>" ili "<grad>/<slug>". Koristi clinicHref() u js/data.js. */\n'
+            'const STATIC_PATHS = ' + body + ';\n')
+
+
 def write(base, rel_path, content):
     target = base / rel_path.strip('/') / 'index.html'
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -980,6 +993,7 @@ def main():
         paths.append(pth)
     n_services += len(arts) + 1
     n_clinic = n_city_pages = n_op_pages = 0
+    static_pairs = []
     for city in sorted(plan, key=lambda x: city_slugs[x]):
         slug = city_slugs[city]
         ops_list = ([(o, d['slug'], len(d['items'])) for o, d in sorted(opstine.items(), key=lambda x: (-len(x[1]['items']), x[0])) if d['page']]
@@ -1001,12 +1015,16 @@ def main():
             write(ROOT, pth, html_)
             paths.append(pth)
             n_clinic += 1
+            static_pairs.append((c['id'], pth))
+    # id -> statična adresa (canonical na ordinacija.html); samo za stranice koje su upravo upisane
+    static_pairs = [(cid, pth) for cid, pth in static_pairs if (ROOT / pth.strip('/') / 'index.html').exists()]
+    (ROOT / 'js' / 'static-paths.js').write_text(static_paths_js(static_pairs), encoding='utf-8')
     (ROOT / 'sitemap.xml').write_text(sitemap(paths), encoding='utf-8')
     (ROOT / 'robots.txt').write_text(robots(), encoding='utf-8')
     print(f'(od toga novih ordinacija iz baze: {len(new_clinics)})')
     print(f'Gradova: {len(plan)}, stranica gradova: {n_city_pages}, stranica opština: {n_op_pages}, ordinacija: {n_clinic}, '
           f'stranica usluga: {n_services}, preskočeno (nepoznat grad): {skipped}, obrisano starih direktorijuma: {removed}, '
-          f'URL-ova u sitemap-u: {len(paths)}')
+          f'URL-ova u sitemap-u: {len(paths)}, ordinacija sa statičnom adresom (js/static-paths.js): {len(static_pairs)}')
 
 
 if __name__ == '__main__':

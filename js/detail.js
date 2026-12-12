@@ -13,9 +13,12 @@ function initClinicPage(){
   const clinic = id ? getClinicById(id) : null;
 
   if(!clinic){
+    // bez id-ja ili sa nepoznatim id-om: nema šta da se indeksira (bez canonical-a uz noindex)
+    setRobots('noindex,follow');
     document.getElementById('notFound').style.display = 'block';
     return;
   }
+  setCanonical(clinic.id);
   document.getElementById('detailContent').style.display = 'block';
   renderClinic(clinic);
   bindTabs();
@@ -27,10 +30,29 @@ function initClinicPage(){
 }
 
 
+// <meta name="robots">: postavlja ili menja postojeći; uz noindex se ukida canonical.
+function setRobots(content){
+  let m = document.querySelector('meta[name="robots"]');
+  if(!m){ m = document.createElement('meta'); m.name = 'robots'; document.head.appendChild(m); }
+  m.content = content;
+  if(/noindex/.test(content)) document.querySelectorAll('link[rel="canonical"]').forEach(l => l.remove());
+}
+
+
+// Poznat id: canonical je statična stranica iste ordinacije (ako je već generisana), da dinamička adresa ne bude duplikat.
+// Bez statične stranice (nova, još neobjavljena u build-u) canonical se ne postavlja.
+function setCanonical(id){
+  const u = (typeof staticPageUrl === 'function') ? staticPageUrl(id) : null;
+  if(!u) return;
+  let l = document.querySelector('link[rel="canonical"]');
+  if(!l){ l = document.createElement('link'); l.rel = 'canonical'; document.head.appendChild(l); }
+  l.href = u;
+}
+
+
 // Pregled nove ordinacije pre objave (?pregled=<token>): radi bez prijave, ne indeksira se, nema radnji nad profilom.
 function initPreview(token){
-  const meta = document.createElement('meta'); meta.name = 'robots'; meta.content = 'noindex, nofollow';
-  document.head.appendChild(meta);
+  setRobots('noindex, nofollow');
   const done = c => {
     if(!c){ document.getElementById('notFound').style.display = 'block'; return; }
     const bar = document.getElementById('previewBar');
