@@ -43,7 +43,11 @@
     invalid_range:'Neispravan period (početak mora biti pre kraja).',
     newer_edit_exists:'Za ovo polje postoji novija izmena vlasnika. Prvo vratite nju.',
     revert_invalid:'Prethodna vrednost više ne prolazi današnja pravila (npr. sadrži link ili telefon), pa se ne može vratiti. Ispravite je ručno.',
-    no_profile:'Profil ove ordinacije više ne postoji.'
+    no_profile:'Profil ove ordinacije više ne postoji.',
+    file_not_found:'Fajl loga nije pronađen u skladištu. Pokušajte ponovo.',
+    no_previous_logo:'Ordinacija nema prethodni logo koji može da se vrati.',
+    'row-level security':'Nemate pravo da otpremite logo (prijavite se ponovo kao admin).',
+    'Payload too large':'Slika je prevelika. Izaberite manju.'
   };
   function errText(error){
     const m = (error && error.message) || '';
@@ -387,6 +391,148 @@
     return out;
   }
 
+  /* ------------------------------------------------------ Zameni logo (admin) */
+  // Logo se otprema u bucket (admin ima pravo samo na putanju logoa), pa admin_replace_logo (migracija 140) odmah odobrava novi,
+  // a stari ostaje sačuvan kao „zamenjen“ i može da se vrati. Sve provere uloge su u bazi.
+  const LOGO_MAX = 512, LOGO_TARGET = 100 * 1024, LOGO_MAX_BYTES = 5 * 1024 * 1024;
+  function sniffImage(b){
+    if(b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return 'jpeg';
+    if(b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return 'png';
+    if(b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return 'webp';
+    return null;
+  }
+  function blobToDataUrl(blob){
+    return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('Pregled nije dostupan.')); r.readAsDataURL(blob); });
+  }
+  // ista obrada kao pri otpremanju vlasnika: prazne margine se seku, najviše 512×512, WebP (ili JPEG), oko 100 KB
+  async function prepareLogoFile(file){
+    if(!file) throw new Error('Izaberite sliku.');
+    if(file.size > LOGO_MAX_BYTES) throw new Error('Fajl je veći od 5 MB. Izaberite manju sliku.');
+    if(!sniffImage(new Uint8Array(await file.slice(0, 16).arrayBuffer()))) throw new Error('Logo mora biti PNG, JPG ili WebP slika.');
+    let bmp;
+    try{ bmp = await createImageBitmap(file); }
+    catch(e){
+      const du = await blobToDataUrl(file);
+      bmp = await new Promise((res, rej) => { const im = new Image(); im.onload = () => res(im); im.onerror = () => rej(new Error('Slika se ne može otvoriti. Izaberite drugu.')); im.src = du; });
+    }
+    const w0 = bmp.width || bmp.naturalWidth, h0 = bmp.height || bmp.naturalHeight;
+    if(!w0 || !h0) throw new Error('Slika se ne može otvoriti. Izaberite drugu.');
+    const crop = (typeof PF !== 'undefined' && PF.logoRect) ? PF.logoRect(bmp, w0, h0) : null;
+    const sx = crop ? crop.x : 0, sy = crop ? crop.y : 0, sw = crop ? crop.w : w0, sh = crop ? crop.h : h0;
+    const k = Math.min(1, LOGO_MAX / sw, LOGO_MAX / sh);
+    const w = Math.max(1, Math.round(sw * k)), h = Math.max(1, Math.round(sh * k));
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+    const ctx = cv.getContext('2d');
+    const toBlob = (type, q) => new Promise(res => cv.toBlob(res, type, q));
+    ctx.clearRect(0, 0, w, h); ctx.drawImage(bmp, sx, sy, sw, sh, 0, 0, w, h);
+    let blob = null, ext = 'webp', type = 'image/webp';
+    for(const q of [0.85, 0.75, 0.62, 0.5]){
+      blob = await toBlob('image/webp', q);
+      if(blob && blob.type !== 'image/webp') blob = null;
+      if(!blob) break;
+      if(blob.size <= LOGO_TARGET) break;
+    }
+    if(!blob){
+      ext = 'jpg'; type = 'image/jpeg';
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(bmp, sx, sy, sw, sh, 0, 0, w, h);
+      for(const q of [0.85, 0.75, 0.62, 0.5]){ blob = await toBlob('image/jpeg', q); if(blob && blob.size <= LOGO_TARGET) break; }
+    }
+    if(!blob || blob.size > LOGO_MAX_BYTES) throw new Error('Slika se ne može obraditi. Izaberite drugu.');
+    return {blob, ext, type, w, h, dataUrl: await blobToDataUrl(blob)};
+  }
+  function logoPreviewFrame(dataUrl, small){
+    const f = el('div', {class:'logo-frame' + (small ? ' sm' : '')});
+    if(dataUrl){ const im = el('img', {alt:'Pregled loga', width: small ? '44' : '96', height: small ? '44' : '96'}); im.src = dataUrl; f.appendChild(im); }
+    else f.textContent = 'Nema slike';
+    return f;
+  }
+  // Dijalog: izbor slike sa telefona, uživo pregled (isto kao na sajtu: velika pločica i mala na kartici), čuvanje.
+  function replaceLogoDialog(clinicId, name, active){
+    return new Promise(resolve => {
+      let prepared = null;
+      const file = el('input', {type:'file', accept:'image/png,image/jpeg,image/webp', id:'logoFile'});
+      const err = el('p', {style:'color:var(--closed);font-size:13.5px;margin:6px 0 0;min-height:18px;', role:'alert'});
+      const preview = el('div', {class:'logo-row', id:'logoPreview'}, [logoPreviewFrame(null, false)]);
+      const hist = el('p', {class:'adm-hint', style:'margin:8px 0 0;'}, '');
+      const ok = el('button', {type:'button', class:'btn btn-primary'}, 'Sačuvaj logo'); ok.disabled = true;
+      const cancel = el('button', {type:'button', class:'btn btn-outline-navy'}, 'Otkaži');
+      const kids = [
+        el('h3', {id:'dlgTitle', style:'margin:0 0 8px;'}, 'Zameni logo'),
+        el('p', {style:'margin:0 0 10px;'}, name + '. Novi logo se odmah objavljuje, a stari ostaje sačuvan i može da se vrati.')
+      ];
+      if(active === false) kids.push(el('p', {class:'nc-addr-warn', role:'status'}, 'Ordinacija trenutno nema aktivan (preuzet) profil, pa se logo na sajtu vidi tek kad ga dobije.'));
+      kids.push(el('div', {class:'form-field'}, [el('label', {for:'logoFile'}, 'Slika (PNG, JPG ili WebP, do 5 MB)'), file]), preview, err, hist,
+        el('div', {style:'display:flex;gap:10px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap;'}, [cancel, ok]));
+      const box = el('div', {class:'admin-dialog', role:'dialog', 'aria-modal':'true', 'aria-labelledby':'dlgTitle'}, kids);
+      const overlay = el('div', {class:'admin-overlay'}, [box]);
+      let busy = false;
+      function close(v){ document.removeEventListener('keydown', onKey); overlay.remove(); resolve(v); }
+      function onKey(e){ if(e.key === 'Escape' && !busy) close({ok:false}); }
+      document.addEventListener('keydown', onKey);
+      cancel.addEventListener('click', () => { if(!busy) close({ok:false}); });
+      overlay.addEventListener('click', e => { if(e.target === overlay && !busy) close({ok:false}); });
+      file.addEventListener('change', async () => {
+        err.textContent = ''; prepared = null; ok.disabled = true;
+        preview.replaceChildren(logoPreviewFrame(null, false));
+        const f = file.files && file.files[0];
+        if(!f) return;
+        try{
+          prepared = await prepareLogoFile(f);
+          preview.replaceChildren(logoPreviewFrame(prepared.dataUrl, false), el('div', {class:'logo-meta'}, [el('span', {class:'hint'}, 'Ovako izgleda na kartici:'), logoPreviewFrame(prepared.dataUrl, true)]));
+          ok.disabled = false;
+        }catch(e){ err.textContent = e.message || 'Slika se ne može obraditi.'; }
+      });
+      ok.addEventListener('click', async () => {
+        if(!prepared || busy) return;
+        busy = true; ok.disabled = true; cancel.disabled = true; err.textContent = '';
+        const rnd = Math.random().toString(36).slice(2, 8);
+        const path = clinicId + '/logo-' + Date.now().toString(36) + rnd + '.' + prepared.ext;
+        try{
+          const up = await sb.storage.from(BUCKET).upload(path, prepared.blob, {contentType: prepared.type, upsert:false});
+          if(up.error) throw up.error;
+          const rpc = await sb.rpc('admin_replace_logo', {p_clinic_id: clinicId, p_storage_path: path});
+          if(rpc.error){ await sb.storage.from(BUCKET).remove([path]); throw rpc.error; }
+          const drop = Array.isArray(rpc.data) ? rpc.data.filter(x => typeof x === 'string') : [];
+          let cleanup = true;
+          if(drop.length){ const del = await sb.storage.from(BUCKET).remove(drop); cleanup = !del.error; }
+          busy = false; close({ok:true, cleanup});
+        }catch(e){
+          busy = false; cancel.disabled = false; ok.disabled = false;
+          err.textContent = 'Logo nije sačuvan: ' + errText(e);
+        }
+      });
+      document.body.appendChild(overlay);
+      file.focus();
+      // ko i kada je poslednji put menjao (iz evidencije)
+      sb.rpc('admin_logo_history', {p_clinic_id: clinicId}).then(r => {
+        if(r.error || !Array.isArray(r.data) || !r.data.length) return;
+        const cur = r.data.find(x => x.status === 'approved');
+        if(cur) hist.textContent = 'Trenutni logo postavio: ' + (cur.by_email || 'nepoznat nalog') + ', ' + fmtDate(cur.at) + '.';
+      }).catch(() => {});
+    });
+  }
+  function replaceLogoBtn(clinicId, name, active){
+    return actionBtn('Zameni logo', 'btn-outline-navy', async () => {
+      const r = await replaceLogoDialog(clinicId, name, active);
+      if(!r.ok) return;
+      flash = {text: r.cleanup === false ? 'Logo je zamenjen. Brisanje starih fajlova nije uspelo (obrišite ih ručno u Storage-u).' : 'Logo je zamenjen i odmah objavljen. Prethodni je sačuvan.', ok: r.cleanup !== false};
+      await render();
+    });
+  }
+  function restoreLogoBtn(clinicId, name){
+    return actionBtn('Vrati prethodni logo', 'btn-outline-navy', async () => {
+      const r = await confirmDialog({title:'Vratiti prethodni logo?', text:'Za ordinaciju „' + name + '“ se vraća prethodni logo, a trenutni ostaje sačuvan (može se ponovo zameniti).', noteMode:'none', confirmLabel:'Vrati logo'});
+      if(!r.ok) return;
+      await run(() => sb.rpc('admin_restore_previous_logo', {p_clinic_id: clinicId}), 'Prethodni logo je vraćen.');
+    });
+  }
+  // koje od datih ordinacija imaju logo koji može da se vrati (jedan poziv; ako funkcije još nema, vraća prazan skup)
+  async function logoPreviousSet(ids){
+    if(!ids.length) return new Set();
+    const r = await sb.rpc('admin_logo_previous', {p_clinic_ids: ids});
+    return new Set(!r.error && Array.isArray(r.data) ? r.data : []);
+  }
+
   /* ------------------------------------------------------ Objavljeni profili */
   const openImages = {};   // clinic_id -> true (prikazane slike)
   async function approvedImagesBlock(clinicId, info){
@@ -460,6 +606,7 @@
     if(profFilter === 'expired') list = list.filter(p => p.expires_at && new Date(p.expires_at).getTime() <= now);
     if(profSort === 'expiry') list.sort((a, b) => (a.expires_at ? new Date(a.expires_at).getTime() : Infinity) - (b.expires_at ? new Date(b.expires_at).getTime() : Infinity));
     if(!list.length) out.push(el('div', {class:'info-card'}, 'Nema profila za izabrani filter.'));
+    const prevLogo = await logoPreviousSet(list.map(p => p.clinic_id));
     for(const p of list){
       const info = clinicInfo(p.clinic_id);
       const published = p.status === 'published';
@@ -498,6 +645,8 @@
         });
         btns.push(cp);
       }
+      btns.push(replaceLogoBtn(p.clinic_id, p.name || info.name, !!p.expires_at && !expired));
+      if(prevLogo.has(p.clinic_id)) btns.push(restoreLogoBtn(p.clinic_id, p.name || info.name));
       btns.push(actionBtn(openImages[p.clinic_id] ? 'Sakrij slike' : 'Slike (' + p.approved_images + ')', 'btn-outline-navy', async () => { openImages[p.clinic_id] = !openImages[p.clinic_id]; await render(); }));
       kids.push(el('div', {style:'display:flex;gap:10px;flex-wrap:wrap;margin-top:12px;'}, btns));
       if(openImages[p.clinic_id]) kids.push(await approvedImagesBlock(p.clinic_id, info));
@@ -769,7 +918,8 @@
     const list = all.filter(n => !newFilter || n.status === newFilter);
     out.push(el('p', {class:'adm-hint'}, 'Ništa se ne objavljuje bez vašeg klika na „Objavi“.'));
     if(!list.length) out.push(el('div', {class:'info-card'}, 'Nema ordinacija za izabrani filter.'));
-    list.forEach(n => out.push(newClinicCard(n, ownerKnown ? (ownerById[n.clinic_id] || {}) : null)));
+    const prevLogo = await logoPreviousSet(list.filter(n => n.status === 'published').map(n => n.clinic_id));
+    list.forEach(n => out.push(newClinicCard(n, ownerKnown ? (ownerById[n.clinic_id] || {}) : null, prevLogo.has(n.clinic_id))));
     return out;
   }
 
@@ -891,7 +1041,7 @@
     return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([adresa, grad, 'Srbija'].map(x => String(x || '').trim()).filter(Boolean).join(', '));
   }
 
-  function newClinicCard(n, owner){
+  function newClinicCard(n, owner, hasPrevLogo){
     const tel = telHref(n.telefon);
     const link = location.origin + '/ordinacija.html?pregled=' + encodeURIComponent(n.preview_token);
     const st = NC_STATUS[n.status] || [n.status, 'chip-pending'];
@@ -976,6 +1126,8 @@
       }));
     }
     if(n.status === 'published'){
+      actions.push(replaceLogoBtn(n.clinic_id, n.naziv, owner ? owner.has_verified === true : undefined));
+      if(hasPrevLogo) actions.push(restoreLogoBtn(n.clinic_id, n.naziv));
       actions.push(actionBtn('Skini sa sajta', 'btn-outline-navy', async () => {
         const r = await confirmDialog({title:'Skinuti sa sajta?', text:n.naziv + ' više neće biti javno vidljiva (vraća se na čekanje).', confirmLabel:'Skini', noteMode:'optional'});
         if(r.ok) await run(() => sb.rpc('admin_set_new_clinic_status', {p_id:n.id, p_status:'pending', p_note:r.note}), 'Ordinacija je vraćena na čekanje.');
