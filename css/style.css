@@ -1592,7 +1592,7 @@ body:has(.adm-upd) .site-header{top:var(--adm-upd-h,0)}
 .adm-ready-count{margin:6px 0;font-size:15px;color:var(--navy);}
 .ready-box{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:6px 0;}
 .ready-box[hidden]{display:none;}
-.ready-why{font-size:13.5px;color:var(--navy);font-weight:600;}
+.ready-why{flex-basis:100%;font-size:13.5px;color:var(--navy);font-weight:600;}
 .ready-last{flex:0 0 100%;font-size:13px;color:var(--muted);overflow-wrap:anywhere;}
 
 /* Nove ordinacije: lokacija na mapi */

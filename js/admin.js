@@ -8,7 +8,7 @@
   const BUCKET = 'clinic-images';
   // „Spremna za kontakt“ (tab Posete): u izabranom periodu pregledi >= READY_MIN_VIEWS ILI klikovi na „Pozovi“ >= READY_MIN_CALLS,
   // profil nije potvrđen (osnovni ili istekao) i kampanja nije „odbila“. Pragove menjate ovde.
-  const READY_MIN_VIEWS = 5;
+  const READY_MIN_VIEWS = 15;
   const READY_MIN_CALLS = 2;
   // link za oporavak lozinke: hash ima type=recovery (Supabase ga čisti sam, zato se čita odmah pri učitavanju)
   let recovery = window.NZ_RECOVERY === true || /(^#|&)type=recovery(&|$)/.test(location.hash);
@@ -1354,14 +1354,17 @@
       });
       return b;
     };
-    // oznaka „Spremna za kontakt“: razlog (klikovi na Pozovi) i, ako je već kontaktirana, datum poslednjeg kontakta
+    // oznaka „Spremna za kontakt“: razlog (broj poziva i/ili „15+ pregleda“) i, ako je već kontaktirana, datum poslednjeg kontakta
     const readyBox = el('div', {class:'ready-box'});
     const paintReady = () => {
       readyBox.textContent = '';
       readyBox.hidden = !isReady(it);
       if(readyBox.hidden) return;
       readyBox.appendChild(chip('Spremna za kontakt', 'chip-open'));
-      if(it.calls > 0) readyBox.appendChild(el('span', {class:'ready-why'}, plural(it.calls, 'klik', 'klika', 'klikova') + ' na Pozovi'));
+      const why = [];   // zašto je spremna: dostignut prag poziva i/ili pregleda
+      if(it.calls >= READY_MIN_CALLS) why.push(plural(it.calls, 'poziv', 'poziva', 'poziva'));
+      if(it.views >= READY_MIN_VIEWS) why.push(READY_MIN_VIEWS + '+ pregleda');
+      if(why.length) readyBox.appendChild(el('div', {class:'ready-why'}, why.join(' i ')));
       if(it.out.status === 'kontaktirana' || it.out.status === 'zainteresovana'){
         readyBox.appendChild(el('div', {class:'ready-last'}, it.out.last_contact_at
           ? 'Već kontaktirana, poslednji kontakt: ' + dmyFull(it.out.last_contact_at) + (it.out.last_channel && CHANNEL[it.out.last_channel] ? ' (' + CHANNEL[it.out.last_channel] + ')' : '')
