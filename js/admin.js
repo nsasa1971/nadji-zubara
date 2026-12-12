@@ -1041,16 +1041,31 @@
     return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent([adresa, grad, 'Srbija'].map(x => String(x || '').trim()).filter(Boolean).join(', '));
   }
 
+  // usluge u pregledu: isti prikaz kao na stranici ordinacije (grupa sa ikonicom, ispod spisak sa crticama; „Ostale usluge“ za sopstvene)
+  function servicesBlock(keys, custom){
+    const groups = typeof groupServices === 'function' ? groupServices(keys) : [];
+    const own = (Array.isArray(custom) ? custom : []).filter(x => typeof x === 'string' && x);
+    if(!groups.length && !own.length) return null;
+    const mk = (icoHtml, name, items) => {
+      const ic = el('span', {class:'icon-wrap'}); ic.innerHTML = icoHtml;   // statična ilustracija iz kataloga
+      const kids = [el('div', {class:'svc-head'}, [ic, el('span', {}, name)])];
+      if(items.length) kids.push(el('ul', {class:'svc-items'}, items.map(t => el('li', {}, t))));
+      return el('li', {class:'svc-group'}, kids);
+    };
+    const lis = groups.map(g => mk(serviceIcon(g.key), g.name, g.items));
+    if(own.length) lis.push(mk(ICONS.tooth, 'Ostale usluge', own));
+    return el('div', {class:'nc-kv nc-svc'}, [el('span', {}, 'Usluge'), el('ul', {class:'svc-groups'}, lis)]);
+  }
+
   function newClinicCard(n, owner, hasPrevLogo){
     const tel = telHref(n.telefon);
     const link = location.origin + '/ordinacija.html?pregled=' + encodeURIComponent(n.preview_token);
     const st = NC_STATUS[n.status] || [n.status, 'chip-pending'];
     const kv = (k, v) => v ? el('div', {class:'nc-kv'}, [el('span', {}, k), el('b', {}, String(v))]) : null;
-    const svc = (Array.isArray(n.services) ? n.services : []).map(k => (typeof serviceName === 'function' ? serviceName(k) : k)).join(', ');
-    const custom = (Array.isArray(n.custom_services) ? n.custom_services : []).join(', ');
+    const svc = servicesBlock(n.services, n.custom_services);
     const details = [
       kv('Kontakt osoba', n.contact_person), kv('E-adresa (ne prikazuje se javno)', n.contact_email),
-      kv('Radno vreme', n.hours_text), kv('Opis', n.description), kv('Usluge', svc), kv('Druge usluge', custom),
+      kv('Radno vreme', n.hours_text), kv('Opis', n.description), svc,
       kv('Sajt', n.website), kv('Mreže', n.socials_text), kv('Koordinate', (n.lat != null && n.lng != null) ? n.lat + ', ' + n.lng : ''), kv('Napomena admina', n.admin_note)
     ].filter(Boolean);
     const head = el('div', {class:'camp-head'}, [
