@@ -757,7 +757,7 @@
     app.appendChild(el('div', {class:'of-head'}, [
       el('strong', {}, clinic.name),
       el('div', {style:'color:var(--muted);font-size:14px;'}, clinic.address || ''),
-      el('div', {style:'margin-top:6px;'}, [el('a', {href:'moj-nalog.html'}, '← Moj nalog'), ' · ', el('a', {href:'ordinacija.html?id=' + encodeURIComponent(clinicId)}, 'Stranica ordinacije')])
+      el('div', {style:'margin-top:6px;'}, [el('a', {href:'moj-nalog.html'}, '← Moj nalog'), ' · ', el('a', {href:clinicHref(clinicId)}, 'Stranica ordinacije')])
     ]));
     app.appendChild(el('h2', {class:'of-h2'}, 'Izmene koje se objavljuju odmah'));
     app.appendChild(buildDirect());

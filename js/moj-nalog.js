@@ -57,7 +57,7 @@
       kids.push(el('div', {style:'background:#FEF2F2;border-radius:12px;padding:12px 14px;margin-top:12px;font-size:14px;'}, [el('strong', {}, 'Razlog: '), c.admin_note]));
     }
     if(c.notes) kids.push(el('p', {style:'margin:10px 0 0;font-size:13.5px;color:var(--muted);'}, 'Napomena: ' + c.notes));
-    if(clinic) kids.push(el('p', {style:'margin:12px 0 0;font-size:14px;'}, [el('a', {href:'ordinacija.html?id=' + encodeURIComponent(c.clinic_id)}, 'Stranica ordinacije')]));
+    if(clinic) kids.push(el('p', {style:'margin:12px 0 0;font-size:14px;'}, [el('a', {href:clinicHref(c.clinic_id)}, 'Stranica ordinacije')]));
     return el('div', {class:'info-card'}, kids);
   }
 

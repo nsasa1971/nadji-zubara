@@ -13,6 +13,8 @@ function initClinicPage(){
   const clinic = id ? getClinicById(id) : null;
 
   if(!clinic){
+    // bez id-ja ili sa nepoznatim id-om: nema šta da se indeksira (bez canonical-a uz noindex)
+    setRobots('noindex,follow');
     document.getElementById('notFound').style.display = 'block';
     return;
   }
@@ -27,10 +29,18 @@ function initClinicPage(){
 }
 
 
+// <meta name="robots">: postavlja ili menja postojeći; uz noindex se ukida canonical.
+function setRobots(content){
+  let m = document.querySelector('meta[name="robots"]');
+  if(!m){ m = document.createElement('meta'); m.name = 'robots'; document.head.appendChild(m); }
+  m.content = content;
+  if(/noindex/.test(content)) document.querySelectorAll('link[rel="canonical"]').forEach(l => l.remove());
+}
+
+
 // Pregled nove ordinacije pre objave (?pregled=<token>): radi bez prijave, ne indeksira se, nema radnji nad profilom.
 function initPreview(token){
-  const meta = document.createElement('meta'); meta.name = 'robots'; meta.content = 'noindex, nofollow';
-  document.head.appendChild(meta);
+  setRobots('noindex, nofollow');
   const done = c => {
     if(!c){ document.getElementById('notFound').style.display = 'block'; return; }
     const bar = document.getElementById('previewBar');
@@ -38,7 +48,7 @@ function initPreview(token){
       bar.textContent = '';
       if(c.status === 'published'){
         bar.appendChild(document.createTextNode('Ova ordinacija je objavljena. '));
-        bar.appendChild(el('a', {href:'ordinacija.html?id=' + encodeURIComponent(c.id)}, 'Otvorite javnu stranicu'));
+        bar.appendChild(el('a', {href:clinicHref(c.id)}, 'Otvorite javnu stranicu'));
       } else {
         bar.appendChild(el('strong', {}, 'Pregled — još nije objavljeno. '));
         bar.appendChild(document.createTextNode('Ovako će stranica izgledati posle provere. Sačuvajte ovaj link; vide ga samo oni koji ga imaju.'));

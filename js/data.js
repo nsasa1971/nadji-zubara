@@ -6,6 +6,19 @@
 // Katalog usluga (SERVICES, serviceName, serviceIcon, clinicHasService...) je u js/services.js,
 // koji se učitava pre ovog fajla.
 
+// Adresa stranice ordinacije: statična stranica (/grad/slug/) ako postoji (js/static-paths.js, generiše build_pages.py),
+// inače dinamička ordinacija.html?id=... (ista adresa se i inače preusmerava 301 na statičnu, pa je ovo samo prečica).
+function clinicHref(id){
+  const v = (typeof STATIC_PATHS !== 'undefined' && STATIC_PATHS) ? STATIC_PATHS[id] : null;
+  if(!v) return 'ordinacija.html?id=' + encodeURIComponent(id);
+  if(v.indexOf('/') !== -1) return '/' + v + '/';
+  let s = id.indexOf('imp-') === 0 ? id.slice(4) : id;
+  const m = s.match(new RegExp('^(.*)-' + v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(-\\d+)?$'));
+  if(m) s = m[1] + (m[2] || '');
+  return '/' + v + '/' + s + '/';
+}
+function clinicUrl(id){ return 'https://nadjizubara.rs' + (clinicHref(id).charAt(0) === '/' ? '' : '/') + clinicHref(id); }
+
 const CITIES = [
   { name:'Beograd', count:0, img:'img/city-beograd.webp' },
   { name:'Novi Sad', count:0, img:'img/city-novi-sad.webp' },
