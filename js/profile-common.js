@@ -251,7 +251,8 @@ const PF = (function(){
   /* ------------------------------------------------ anonimna statistika (pregledi i pozivi)
      Šalje se samo id ordinacije (RPC record_clinic_view / record_clinic_call). Nema kolačića, IP adrese ni identifikatora
      posetioca; localStorage čuva samo spisak ordinacija koje je ovaj pregledač danas već brojao (jedan pregled i jedan poziv po
-     ordinaciji dnevno). Ne broje se botovi (osnovna provera user-agent-a), prijavljeni admin ni vlasnik te ordinacije. */
+     ordinaciji dnevno). Ne broje se botovi (osnovna provera user-agent-a), prijavljeni admin ni vlasnik te ordinacije, hostovi koji nisu nadjizubara.rs
+     ni pregledači sa oznakom ?nostat=1. */
   const STATS_KEY = 'nz_stats_v1';
   const STATS_ID = /^(imp|nova)-[a-z0-9-]{3,190}$/;
   const BOT_RE = /bot|crawl|spider|slurp|headless|lighthouse|pagespeed|pingdom|gtmetrix|facebookexternalhit|preview|monitor|curl|wget|python|httpclient|phantom/i;
@@ -281,8 +282,42 @@ const PF = (function(){
       .then(r => r.ok ? r.json() : Promise.reject()).then(rows => Array.isArray(rows) && rows.length > 0);
     return Promise.all([admin, owner]).then(([a, o]) => a || o).catch(() => true);
   }
+  // Isključivanje brojanja po pregledaču: ?nostat=1 postavlja oznaku (i ništa više ne šalje), ?nostat=0 je briše.
+  // Ne broje se ni posete na drugim hostovima (preview-i *.netlify.app, localhost): testiranje ne ulazi u brojače.
+  const NOSTAT_KEY = 'nz_nostat_v1';
+  function noStatSet(){ try{ return localStorage.getItem(NOSTAT_KEY) === '1'; }catch(e){ return false; } }
+  function countingHost(){
+    const h = (typeof location !== 'undefined' && location.hostname) || '';
+    return h === 'nadjizubara.rs' || h === 'www.nadjizubara.rs';
+  }
+  function noStatNote(){
+    if(typeof document === 'undefined' || !document.body) return;
+    const n = document.createElement('div');
+    n.setAttribute('role', 'status');
+    n.textContent = 'Vaše posete se ne broje u statistici';
+    const st = n.style;
+    st.position = 'fixed'; st.left = '16px'; st.right = '16px'; st.bottom = '16px'; st.maxWidth = '420px'; st.margin = '0 auto';
+    st.padding = '12px 16px'; st.borderRadius = '12px'; st.background = '#0b2545'; st.color = '#fff'; st.fontSize = '14px';
+    st.textAlign = 'center'; st.zIndex = '2000'; st.boxShadow = '0 6px 20px rgba(0,0,0,.25)';
+    document.body.appendChild(n);
+    setTimeout(() => { if(n.parentNode) n.parentNode.removeChild(n); }, 6000);
+  }
+  (function initNoStat(){
+    try{
+      if(typeof location === 'undefined') return;
+      const v = new URLSearchParams(location.search).get('nostat');
+      if(v === '1'){
+        const was = noStatSet();
+        localStorage.setItem(NOSTAT_KEY, '1');
+        if(!was){ if(document.body) noStatNote(); else document.addEventListener('DOMContentLoaded', noStatNote); }   // poruka samo pri postavljanju oznake
+      } else if(v === '0'){
+        localStorage.removeItem(NOSTAT_KEY);
+      }
+    }catch(e){}
+  })();
   function recordStat(kind, clinicId){
     if(!configured() || typeof clinicId !== 'string' || !STATS_ID.test(clinicId) || isBot()) return;
+    if(!countingHost() || noStatSet()) return;
     const seen = statsLoad(), list = kind === 'view' ? seen.v : seen.c;
     if(list.indexOf(clinicId) >= 0) return;
     const send = () => {
