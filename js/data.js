@@ -6,18 +6,17 @@
 // Katalog usluga (SERVICES, serviceName, serviceIcon, clinicHasService...) je u js/services.js,
 // koji se učitava pre ovog fajla.
 
-// Adresa stranice ordinacije: statična stranica (/grad/slug/) ako postoji (js/static-paths.js, generiše build_pages.py),
-// inače dinamička ordinacija.html?id=... (ista adresa se i inače preusmerava 301 na statičnu, pa je ovo samo prečica).
-function clinicHref(id){
+// Statična stranica ordinacije (apsolutna adresa) ako postoji (js/static-paths.js, generiše build_pages.py), inače null.
+// Koristi se samo za <link rel="canonical"> na ordinacija.html?id=...; linkovi ka punom profilu ostaju ordinacija.html?id=...
+function staticPageUrl(id){
   const v = (typeof STATIC_PATHS !== 'undefined' && STATIC_PATHS) ? STATIC_PATHS[id] : null;
-  if(!v) return 'ordinacija.html?id=' + encodeURIComponent(id);
-  if(v.indexOf('/') !== -1) return '/' + v + '/';
+  if(!v) return null;
+  if(v.indexOf('/') !== -1) return 'https://nadjizubara.rs/' + v + '/';
   let s = id.indexOf('imp-') === 0 ? id.slice(4) : id;
-  const m = s.match(new RegExp('^(.*)-' + v.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(-\\d+)?$'));
+  const m = s.match(new RegExp('^(.*)-' + v.replace(/[.*+?^${}()|[\\]\\\\]/g, '\\$&') + '(-\\d+)?$'));
   if(m) s = m[1] + (m[2] || '');
-  return '/' + v + '/' + s + '/';
+  return 'https://nadjizubara.rs/' + v + '/' + s + '/';
 }
-function clinicUrl(id){ return 'https://nadjizubara.rs' + (clinicHref(id).charAt(0) === '/' ? '' : '/') + clinicHref(id); }
 
 const CITIES = [
   { name:'Beograd', count:0, img:'img/city-beograd.webp' },

@@ -684,7 +684,7 @@ function renderMapMarkers(list){
         <h5>${esc(c.name)}</h5>
         <div class="map-pin-addr">${esc(c.address || '')}</div>
         ${c.coordsPrecision === 'ulica' ? '<div class="map-pin-approx">Približna lokacija</div>' : ''}
-        <a class="btn btn-primary btn-sm" href="${clinicHref(c.id)}">Pogledaj detalje</a>
+        <a class="btn btn-primary btn-sm" href="ordinacija.html?id=${c.id}">Pogledaj detalje</a>
       </div>
     `, {minWidth:210, maxWidth:240});
     // Uređaji sa hover-om: kratak tooltip (naziv + adresa); na dodir samo klik.

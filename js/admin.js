@@ -527,7 +527,7 @@
       'Hvala vam i srdačan pozdrav,\nNađi Zubara\ninfo@nadjizubara.rs'
   };
   function fillMsg(tpl, c){
-    return tpl.replace(/\{naziv\}/g, c.name).replace(/\{grad\}/g, c.city || '').replace(/\{link_stranice\}/g, clinicUrl(c.id));
+    return tpl.replace(/\{naziv\}/g, c.name).replace(/\{grad\}/g, c.city || '').replace(/\{link_stranice\}/g, 'https://nadjizubara.rs/ordinacija.html?id=' + encodeURIComponent(c.id));
   }
   // izvedeni status iz zahteva: Poslala zahtev / Potvrđena / Plaća
   function claimBadge(o){
@@ -1075,7 +1075,7 @@
     const id = encodeURIComponent(it.id);
     return 'Poštovani,\n\n' +
       'javljamo se iz Nađi Zubara (nadjizubara.rs), imenika stomatoloških ordinacija u Srbiji. Stranica ordinacije ' + it.name + (it.city ? ' (' + it.city + ')' : '') +
-      ' imala je ' + plural(it.views, 'pregled', 'pregleda', 'pregleda') + ' ' + periodWords(per) + ': ' + clinicUrl(id) + '\n\n' +
+      ' imala je ' + plural(it.views, 'pregled', 'pregleda', 'pregleda') + ' ' + periodWords(per) + ': https://nadjizubara.rs/ordinacija.html?id=' + id + '\n\n' +
       'Ako želite da sami ispravite i dopunite podatke (radno vreme, usluge, opis, cenovnik, fotografije) i dobijete oznaku „Profil vodi ordinacija“, profil možete da preuzmete ovde: https://nadjizubara.rs/preuzmi.html?id=' + id + '\n' +
       'Prvih 6 meseci je besplatno, a zatim 500 RSD mesečno ili 5.000 RSD godišnje; osnovni prikaz ordinacije je uvek besplatan.\n\n' +
       'Slobodno nam se javite ako imate pitanja.\n\nSrdačan pozdrav,\nNađi Zubara\ninfo@nadjizubara.rs';
@@ -1086,7 +1086,7 @@
       '• pregleda stranice: ' + it.views + '\n' +
       '• klikova na „Pozovi“: ' + it.calls + '\n' +
       '(u poslednjih 7 dana: ' + plural(it.v7, 'pregled', 'pregleda', 'pregleda') + ' i ' + plural(it.c7, 'klik', 'klika', 'klikova') + ' na „Pozovi“)\n\n' +
-      'Stranica: ' + clinicUrl(it.id) + '\n' +
+      'Stranica: https://nadjizubara.rs/ordinacija.html?id=' + encodeURIComponent(it.id) + '\n' +
       'Brojimo anonimno, jedan pregled po posetiocu dnevno, bez botova i bez pregleda samih ordinacija.\n\n' +
       'Srdačan pozdrav,\nNađi Zubara\ninfo@nadjizubara.rs';
   }
@@ -1213,7 +1213,7 @@
       tel ? el('a', {class:'btn btn-primary adm-call', href:tel}, '☎ Pozovi ' + it.phone) : el('p', {class:'adm-hint'}, 'Nema ispravnog broja telefona.'),
       quick,
       el('div', {class:'camp-actions'}, [
-        el('a', {class:'btn btn-outline-navy btn-sm', href:clinicHref(it.id), target:'_blank', rel:'noopener'}, 'Otvori stranicu'),
+        el('a', {class:'btn btn-outline-navy btn-sm', href:'ordinacija.html?id=' + encodeURIComponent(it.id), target:'_blank', rel:'noopener'}, 'Otvori stranicu'),
         copyBtn('Kopiraj poruku', () => statsMessage(it, per)), copyBtn('Kopiraj izveštaj', () => statsReport(it, per))])
     ]);
   }

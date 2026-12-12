@@ -54,17 +54,17 @@ jobs:
           set -eu
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # Dodaju se samo putanje koje ovaj workflow generiše: snimak iz baze, sitemap, robots, _redirects (301 sa ordinacija.html?id=),
-          # js/static-paths.js (id -> statična adresa), početna (brojevi) i stranice
+          # Dodaju se samo putanje koje ovaj workflow generiše: snimak iz baze, sitemap, robots, js/static-paths.js (id -> statična
+          # adresa, za canonical na ordinacija.html), početna (brojevi) i stranice
           # <grad>/, <grad>/<ordinacija>/, <grad>/<strana>/, <grad>/<opština>/... Sve ostalo (npr. __pycache__) se ne commituje.
-          git add -A -- data/new-clinics.json sitemap.xml robots.txt index.html _redirects js/static-paths.js \
+          git add -A -- data/new-clinics.json sitemap.xml robots.txt index.html js/static-paths.js \
             ':(glob)*/index.html' ':(glob)*/*/index.html' ':(glob)*/*/*/index.html'
           if git diff --cached --quiet; then
             echo "Nema promena."
             exit 0
           fi
           # zaštita: u commit sme samo ono što je gore dozvoljeno
-          bad=$(git diff --cached --name-only | grep -Ev '^(data/new-clinics\.json|sitemap\.xml|robots\.txt|index\.html|_redirects|js/static-paths\.js|([^/]+/){1,3}index\.html)$' || true)
+          bad=$(git diff --cached --name-only | grep -Ev '^(data/new-clinics\.json|sitemap\.xml|robots\.txt|index\.html|js/static-paths\.js|([^/]+/){1,3}index\.html)$' || true)
           if [ -n "$bad" ]; then
             echo "::error::Neočekivani fajlovi u commit-u:"; echo "$bad"; exit 1
           fi

@@ -18,6 +18,7 @@ function initClinicPage(){
     document.getElementById('notFound').style.display = 'block';
     return;
   }
+  setCanonical(clinic.id);
   document.getElementById('detailContent').style.display = 'block';
   renderClinic(clinic);
   bindTabs();
@@ -38,6 +39,17 @@ function setRobots(content){
 }
 
 
+// Poznat id: canonical je statična stranica iste ordinacije (ako je već generisana), da dinamička adresa ne bude duplikat.
+// Bez statične stranice (nova, još neobjavljena u build-u) canonical se ne postavlja.
+function setCanonical(id){
+  const u = (typeof staticPageUrl === 'function') ? staticPageUrl(id) : null;
+  if(!u) return;
+  let l = document.querySelector('link[rel="canonical"]');
+  if(!l){ l = document.createElement('link'); l.rel = 'canonical'; document.head.appendChild(l); }
+  l.href = u;
+}
+
+
 // Pregled nove ordinacije pre objave (?pregled=<token>): radi bez prijave, ne indeksira se, nema radnji nad profilom.
 function initPreview(token){
   setRobots('noindex, nofollow');
@@ -48,7 +60,7 @@ function initPreview(token){
       bar.textContent = '';
       if(c.status === 'published'){
         bar.appendChild(document.createTextNode('Ova ordinacija je objavljena. '));
-        bar.appendChild(el('a', {href:clinicHref(c.id)}, 'Otvorite javnu stranicu'));
+        bar.appendChild(el('a', {href:'ordinacija.html?id=' + encodeURIComponent(c.id)}, 'Otvorite javnu stranicu'));
       } else {
         bar.appendChild(el('strong', {}, 'Pregled — još nije objavljeno. '));
         bar.appendChild(document.createTextNode('Ovako će stranica izgledati posle provere. Sačuvajte ovaj link; vide ga samo oni koji ga imaju.'));

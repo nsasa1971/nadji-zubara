@@ -508,7 +508,7 @@ def clinic_page(c, city_slug, slug, same_name=False, opstina=None, op_slug=None)
   <p><a href="/{city_slug}/">Sve ordinacije u gradu {esc(c['city'])}</a></p>
   {extra_html or '<p>Radno vreme, usluge i ocene za ovu ordinaciju još nisu dostupni.</p>'}
   <p>
-    <a class="btn btn-primary" href="/pretraga.html?q={quote(c['name'])}">Otvori u pretrazi</a>
+    <a class="btn btn-primary" href="/ordinacija.html?id={esc(c['id'])}">Otvori u pretrazi</a>
   </p>
   <p style="font-size:14px;"><a href="{esc(report_href(c))}" rel="nofollow">Prijavi netačan podatak</a></p>
 </article>'''
@@ -767,20 +767,6 @@ def robots():
     return f"User-agent: *\nAllow: /\n\nSitemap: {url('/sitemap.xml')}\n"
 
 
-REDIRECTS_HEAD = (
-    '# GENERISANO (tools/build_pages.py), ne menjati ručno.\n'
-    '# Dinamička šablonska stranica /ordinacija.html?id=<id> se trajno (301) preusmerava na statičnu stranicu iste\n'
-    '# ordinacije, tamo gde ona postoji. "!" = važi i kad fajl /ordinacija.html postoji. Pregled nove ordinacije\n'
-    '# (?pregled=<token>) i ordinacije bez statične stranice se ne preusmeravaju.\n'
-)
-
-
-def redirects_text(pairs):
-    """pairs: [(id, '/grad/slug/')] -> sadržaj _redirects."""
-    lines = [f'/ordinacija.html id={cid} {pth} 301!' for cid, pth in sorted(pairs)]
-    return REDIRECTS_HEAD + '\n'.join(lines) + '\n'
-
-
 def static_paths_js(pairs):
     """js/static-paths.js: id -> '<grad>' (slug iz id-ja) ili '<grad>/<slug>' (kad se razlikuje). Čita ga clinicHref() u js/data.js."""
     m = {}
@@ -1007,7 +993,7 @@ def main():
         paths.append(pth)
     n_services += len(arts) + 1
     n_clinic = n_city_pages = n_op_pages = 0
-    redirect_pairs = []
+    static_pairs = []
     for city in sorted(plan, key=lambda x: city_slugs[x]):
         slug = city_slugs[city]
         ops_list = ([(o, d['slug'], len(d['items'])) for o, d in sorted(opstine.items(), key=lambda x: (-len(x[1]['items']), x[0])) if d['page']]
@@ -1029,17 +1015,16 @@ def main():
             write(ROOT, pth, html_)
             paths.append(pth)
             n_clinic += 1
-            redirect_pairs.append((c['id'], pth))
-    # cilj mora da postoji: pravilo se piše samo za stranice koje su upravo upisane
-    redirect_pairs = [(cid, pth) for cid, pth in redirect_pairs if (ROOT / pth.strip('/') / 'index.html').exists()]
-    (ROOT / '_redirects').write_text(redirects_text(redirect_pairs), encoding='utf-8')
-    (ROOT / 'js' / 'static-paths.js').write_text(static_paths_js(redirect_pairs), encoding='utf-8')
+            static_pairs.append((c['id'], pth))
+    # id -> statična adresa (canonical na ordinacija.html); samo za stranice koje su upravo upisane
+    static_pairs = [(cid, pth) for cid, pth in static_pairs if (ROOT / pth.strip('/') / 'index.html').exists()]
+    (ROOT / 'js' / 'static-paths.js').write_text(static_paths_js(static_pairs), encoding='utf-8')
     (ROOT / 'sitemap.xml').write_text(sitemap(paths), encoding='utf-8')
     (ROOT / 'robots.txt').write_text(robots(), encoding='utf-8')
     print(f'(od toga novih ordinacija iz baze: {len(new_clinics)})')
     print(f'Gradova: {len(plan)}, stranica gradova: {n_city_pages}, stranica opština: {n_op_pages}, ordinacija: {n_clinic}, '
           f'stranica usluga: {n_services}, preskočeno (nepoznat grad): {skipped}, obrisano starih direktorijuma: {removed}, '
-          f'URL-ova u sitemap-u: {len(paths)}, pravila preusmeravanja: {len(redirect_pairs)}')
+          f'URL-ova u sitemap-u: {len(paths)}, ordinacija sa statičnom adresom (js/static-paths.js): {len(static_pairs)}')
 
 
 if __name__ == '__main__':

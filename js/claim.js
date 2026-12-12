@@ -48,7 +48,7 @@
     card('Ova ordinacija je već preuzeta', [clinicBox(),
       para(['Ova ordinacija je već preuzeta. Ako mislite da je greška, ',
         el('a', {href:'kontakt.html?subject=zloupotreba&id=' + encodeURIComponent(clinicId) + '&clinic=' + encodeURIComponent(clinic.name) + '&city=' + encodeURIComponent(clinic.city || '')}, 'prijavite zloupotrebu'), '.']),
-      el('a', {class:'btn btn-outline-navy', href:clinicHref(clinicId)}, 'Stranica ordinacije')]);
+      el('a', {class:'btn btn-outline-navy', href:'ordinacija.html?id=' + encodeURIComponent(clinicId)}, 'Stranica ordinacije')]);
   }
 
   let busy = false;

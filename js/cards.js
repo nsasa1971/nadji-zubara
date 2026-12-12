@@ -50,7 +50,7 @@ function renderClinicCard(c, opts){
   return `
   <article class="clinic-card" data-id="${c.id}">
     <div class="thumb">
-      <a href="${clinicHref(c.id)}"><img src="${clinicImageUrl(c.images[0], 500, 380)}" alt="${esc(c.name)}" data-cover-id="${esc(c.id)}" loading="lazy"></a>
+      <a href="ordinacija.html?id=${c.id}"><img src="${clinicImageUrl(c.images[0], 500, 380)}" alt="${esc(c.name)}" data-cover-id="${esc(c.id)}" loading="lazy"></a>
       <div class="badges-top">
         <div class="chip-group">
           ${c.featured ? `<span class="chip chip-premium">${ICONS.sparkle} Premium</span>` : ''}
@@ -66,7 +66,7 @@ function renderClinicCard(c, opts){
     </div>
     <div class="body">
       <div class="name-row">
-        <h3><a href="${clinicHref(c.id)}">${esc(c.name)}</a></h3>
+        <h3><a href="ordinacija.html?id=${c.id}">${esc(c.name)}</a></h3>
         ${c.verified ? `<span class="badge-verified-inline" title="Profil vodi ordinacija">${ICONS.checkCircle} Profil vodi ordinacija</span>` : ''}
         ${c.featured ? `<span class="premium-badge-inline" title="Premium ordinacija">${ICONS.sparkle} Premium</span>` : ''}
       </div>
@@ -86,7 +86,7 @@ function renderClinicCard(c, opts){
         ${isValidPhone(c.phone)
           ? `<a class="btn btn-outline-navy btn-sm" href="tel:${c.phone.replace(/\s/g,'')}">${ICONS.phone} Pozovi</a>`
           : ''}
-        <a class="btn btn-primary btn-sm" href="${clinicHref(c.id)}">Detalji</a>
+        <a class="btn btn-primary btn-sm" href="ordinacija.html?id=${c.id}">Detalji</a>
       </div>
     </div>
   </article>`;
