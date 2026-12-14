@@ -1237,7 +1237,7 @@
   }
   // rečenica o periodu: „od 7.12.2026. do danas“ (do danas kad je kraj današnji dan)
   function periodPhrase(p){ return 'od ' + dmyFull(p.from) + ' ' + (p.to === isoDay(new Date()) ? 'do danas' : 'do ' + dmyFull(p.to)); }
-  function periodWords(p){ return (p.kind === '7' || p.kind === '30') ? 'u poslednjih ' + p.kind + ' dana' : 'u periodu ' + periodPhrase(p); }
+  function periodWords(p){ return (p.kind === '7' || p.kind === '30' || p.kind === '90') ? 'u poslednjih ' + p.kind + ' dana' : 'u periodu ' + periodPhrase(p); }
   function statsMessage(it, per){
     const id = encodeURIComponent(it.id);
     return 'Poštovani,\n\n' +
@@ -1264,8 +1264,103 @@
     const today = isoDay(new Date());
     if(statsRange === '7') return {kind:'7', from: isoDay(Date.now() - 6 * 86400000), to: today};
     if(statsRange === '30') return {kind:'30', from: isoDay(Date.now() - 29 * 86400000), to: today};
+    if(statsRange === '90') return {kind:'90', from: isoDay(Date.now() - 89 * 86400000), to: today};
     if(statsRange === 'custom') return {kind:'custom', from: statsFrom, to: statsTo};
     return {kind:'start', from: since || today, to: today};
+  }
+  /* ------------------------------------------------- Grafikon poseta po danima (admin_stats_daily, migracija 150) */
+  // Dva niza stubića (pregledi i pozivi, svaki sa svojom skalom) u jednom inline SVG-u, bez biblioteka. Dodir ili klik na dan prikazuje
+  // brojeve za taj dan; današnji dan je nepotpun i svetliji. Isti prikaz za sve ordinacije i za jednu ordinaciju (clinicId).
+  let statsChartDays = 30;
+  function fmtDM(iso){ const p = String(iso).split('-'); return Number(p[2]) + '.' + Number(p[1]) + '.'; }
+  function dailyChart(opts){
+    const SVGNS = 'http://www.w3.org/2000/svg';
+    const sv = (name, attrs, kids) => { const n = document.createElementNS(SVGNS, name); Object.keys(attrs || {}).forEach(k => n.setAttribute(k, attrs[k])); (kids || []).forEach(c => n.appendChild(c)); return n; };
+    const W = 320, PH = 78, GAP = 30, TOP = 16, H = TOP + PH + GAP + TOP + PH + 18;
+    let days = opts.days || 30, seq = 0;
+    const box = el('div', {class:'sg-box'});
+    const chipRow = el('div', {class:'camp-chips', role:'group', 'aria-label':'Broj dana u grafikonu'});
+    const body = el('div', {class:'sg-body'});
+    const paintChips = () => {
+      chipRow.textContent = '';
+      [7, 30, 90].forEach(d => {
+        const b = el('button', {type:'button', class:'camp-chip' + (d === days ? ' active' : ''), 'aria-pressed': d === days ? 'true' : 'false'}, d + ' dana');
+        b.addEventListener('click', () => { if(d === days) return; days = d; if(opts.onDays) opts.onDays(d); paintChips(); load(); });
+        chipRow.appendChild(b);
+      });
+    };
+    async function load(){
+      const my = ++seq;
+      body.textContent = '';
+      body.appendChild(el('p', {class:'adm-hint', role:'status'}, 'Učitavam grafikon…'));
+      const r = await sb.rpc('admin_stats_daily', {p_days: days, p_clinic_id: opts.clinicId || null});
+      if(my !== seq) return;   // stigao je noviji zahtev (promena broja dana)
+      body.textContent = '';
+      if(r.error){
+        const m = (r.error.message || '') + ' ' + (r.error.code || '');
+        body.appendChild(el('p', {class:'adm-hint'}, /admin_stats_daily|PGRST202|42883/.test(m) ? 'Grafikon još nije dostupan (migracija 150 nije primenjena).' : errText(r.error)));
+        return;
+      }
+      const rows = Array.isArray(r.data) ? r.data : [];
+      const tv = rows.reduce((a, x) => a + (x.pregledi || 0), 0), tc = rows.reduce((a, x) => a + (x.pozivi || 0), 0);
+      if(!rows.length || (tv === 0 && tc === 0)){
+        body.appendChild(el('p', {class:'adm-hint sg-empty', role:'status'}, 'Nema poseta u izabranom periodu (poslednjih ' + days + ' dana).'));
+        return;
+      }
+      draw(rows, tv, tc);
+    }
+    function draw(rows, tv, tc){
+      const n = rows.length, colW = W / n, barW = Math.max(1.6, colW * 0.72);
+      const maxV = Math.max(1, ...rows.map(x => x.pregledi)), maxC = Math.max(1, ...rows.map(x => x.pozivi));
+      const svg = sv('svg', {viewBox:'0 0 ' + W + ' ' + H, class:'sg-svg', role:'img', tabindex:'0', preserveAspectRatio:'xMidYMid meet',
+        'aria-label':'Grafikon poseta po danima: ' + plural(tv, 'pregled', 'pregleda', 'pregleda') + ' i ' + plural(tc, 'poziv', 'poziva', 'poziva') + ' u poslednjih ' + days + ' dana. Strelicama levo i desno birate dan.'});
+      const panel = (y0, key, max, cls, title) => {
+        const g = sv('g', {class:'sg-panel'});
+        g.appendChild(sv('text', {x:'0', y:String(y0 - 5), class:'sg-lbl sg-ttl'}, [document.createTextNode(title)]));
+        g.appendChild(sv('text', {x:String(W), y:String(y0 - 5), class:'sg-lbl', 'text-anchor':'end'}, [document.createTextNode('najviše ' + max)]));
+        g.appendChild(sv('line', {x1:'0', y1:String(y0 + PH), x2:String(W), y2:String(y0 + PH), class:'sg-axis'}));
+        rows.forEach((x, i) => {
+          const v = x[key] || 0, h = v > 0 ? Math.max(2, Math.round(v / max * PH)) : 0;
+          if(!h) return;
+          g.appendChild(sv('rect', {x:String(+(i * colW + (colW - barW) / 2).toFixed(2)), y:String(y0 + PH - h), width:String(+barW.toFixed(2)), height:String(h), class:'sg-bar ' + cls + (i === n - 1 ? ' today' : '')}));
+        });
+        return g;
+      };
+      const yV = TOP, yC = TOP + PH + GAP + TOP - 6;
+      const hl = sv('rect', {x:'0', y:'0', width:String(+colW.toFixed(2)), height:String(H - 16), class:'sg-sel', visibility:'hidden'});
+      svg.appendChild(hl);
+      svg.appendChild(panel(yV, 'pregledi', maxV, 'v', 'Pregledi'));
+      svg.appendChild(panel(yC, 'pozivi', maxC, 'c', 'Pozivi'));
+      const xl = (i, anchor) => sv('text', {x: anchor === 'start' ? '0' : anchor === 'end' ? String(W) : String(+((i + 0.5) * colW).toFixed(1)), y:String(H - 3), class:'sg-lbl', 'text-anchor':anchor}, [document.createTextNode(fmtDM(rows[i].dan))]);
+      svg.appendChild(xl(0, 'start')); if(n > 6) svg.appendChild(xl(Math.floor((n - 1) / 2), 'middle')); svg.appendChild(xl(n - 1, 'end'));
+      const info = el('p', {class:'sg-info', role:'status', 'aria-live':'polite'}, 'Dodirnite dan za pojedinosti.');
+      let cur = -1;
+      const select = i => {
+        i = Math.max(0, Math.min(n - 1, i)); cur = i;
+        const x = rows[i];
+        hl.setAttribute('x', String(+(i * colW).toFixed(2))); hl.setAttribute('visibility', 'visible');
+        info.textContent = fmtDM(x.dan) + ': ' + plural(x.pregledi, 'pregled', 'pregleda', 'pregleda') + ' · ' + plural(x.pozivi, 'poziv', 'poziva', 'poziva')
+          + (!opts.clinicId ? ' · ' + plural(x.ordinacija, 'ordinacija', 'ordinacije', 'ordinacija') : '') + (i === n - 1 ? ' (danas, nepotpuno)' : '');
+      };
+      const at = e => { const r = svg.getBoundingClientRect(); return r.width ? Math.floor((e.clientX - r.left) / r.width * n) : 0; };
+      let down = false;
+      svg.addEventListener('pointerdown', e => { down = true; select(at(e)); });
+      svg.addEventListener('pointermove', e => { if(down || e.pointerType === 'mouse') select(at(e)); });
+      svg.addEventListener('pointerup', () => { down = false; });
+      svg.addEventListener('pointercancel', () => { down = false; });
+      svg.addEventListener('keydown', e => {
+        if(e.key === 'ArrowLeft'){ e.preventDefault(); select(cur < 0 ? n - 1 : cur - 1); }
+        else if(e.key === 'ArrowRight'){ e.preventDefault(); select(cur < 0 ? n - 1 : cur + 1); }
+      });
+      body.appendChild(svg);
+      body.appendChild(info);
+      body.appendChild(el('p', {class:'sg-note'}, 'Današnji dan je nepotpun (svetlija kolona).'));
+      body.appendChild(el('p', {class:'sg-total'}, [el('strong', {}, 'Ukupno: ' + plural(tv, 'pregled', 'pregleda', 'pregleda') + ' · ' + plural(tc, 'poziv', 'poziva', 'poziva'))]));
+    }
+    paintChips();
+    box.appendChild(chipRow); box.appendChild(body);
+    load();
+    return box;
   }
   async function viewStats(){
     const out = [el('h2', {style:'margin:0 0 6px;font-size:20px;'}, 'Najposećenije ordinacije')];
@@ -1274,9 +1369,12 @@
     if(statsRange === 'custom' && !statsFrom){ statsTo = isoDay(new Date()); statsFrom = isoDay(Date.now() - 29 * 86400000); }
     const per = statsPeriod(since);
     const bad = per.from > per.to;
+    // grafikon poseta po danima (broj dana prati izbor perioda kad je 7, 30 ili 90)
+    if(statsRange === '7' || statsRange === '30' || statsRange === '90') statsChartDays = Number(statsRange);
+    out.push(dailyChart({days: statsChartDays, onDays: d => { statsChartDays = d; }}));
     // izbor perioda
-    const rangeSel = el('select', {id:'statsRange', 'aria-label':'Period'}, [['start', since ? 'Od početka brojanja (' + dmyFull(since) + ')' : 'Od početka brojanja'], ['7', 'Poslednjih 7 dana'], ['30', 'Poslednjih 30 dana'], ['custom', 'Prilagođeno (od – do)']].map(([v, l]) => { const o = el('option', {value:v}, l); if(v === statsRange) o.selected = true; return o; }));
-    rangeSel.addEventListener('change', () => { statsRange = rangeSel.value; statsLimit = STATS_PAGE; render(); });
+    const rangeSel = el('select', {id:'statsRange', 'aria-label':'Period'}, [['start', since ? 'Od početka brojanja (' + dmyFull(since) + ')' : 'Od početka brojanja'], ['7', 'Poslednjih 7 dana'], ['30', 'Poslednjih 30 dana'], ['90', 'Poslednjih 90 dana'], ['custom', 'Prilagođeno (od – do)']].map(([v, l]) => { const o = el('option', {value:v}, l); if(v === statsRange) o.selected = true; return o; }));
+    rangeSel.addEventListener('change', () => { statsRange = rangeSel.value; if(statsRange === '7' || statsRange === '30' || statsRange === '90') statsChartDays = Number(statsRange); statsLimit = STATS_PAGE; render(); });
     out.push(el('div', {class:'camp-filters'}, [rangeSel]));
     if(statsRange === 'custom'){
       const f = el('input', {type:'date', 'aria-label':'Od datuma', value:statsFrom}), t = el('input', {type:'date', 'aria-label':'Do datuma', value:statsTo});
@@ -1354,6 +1452,16 @@
       });
       return b;
     };
+    // grafikon samo za ovu ordinaciju: otvara se u kartici (bez novog ekrana), učitava se pri prvom otvaranju
+    const chartHolder = el('div', {class:'sg-holder'}); chartHolder.hidden = true;
+    const chartBtn = el('button', {type:'button', class:'btn btn-outline-navy btn-sm', 'aria-expanded':'false'}, 'Grafikon');
+    let chartBox = null;
+    chartBtn.addEventListener('click', () => {
+      if(!chartBox){ chartBox = dailyChart({clinicId: it.id, days: 30}); chartHolder.appendChild(chartBox); }
+      chartHolder.hidden = !chartHolder.hidden;
+      chartBtn.textContent = chartHolder.hidden ? 'Grafikon' : 'Sakrij grafikon';
+      chartBtn.setAttribute('aria-expanded', chartHolder.hidden ? 'false' : 'true');
+    });
     // oznaka „Spremna za kontakt“: razlog (broj poziva i/ili „15+ pregleda“) i, ako je već kontaktirana, datum poslednjeg kontakta
     const readyBox = el('div', {class:'ready-box'});
     const paintReady = () => {
@@ -1384,7 +1492,8 @@
       quick,
       el('div', {class:'camp-actions'}, [
         el('a', {class:'btn btn-outline-navy btn-sm', href:'ordinacija.html?id=' + encodeURIComponent(it.id), target:'_blank', rel:'noopener'}, 'Otvori stranicu'),
-        copyBtn('Kopiraj poruku', () => statsMessage(it, per)), copyBtn('Kopiraj izveštaj', () => statsReport(it, per))])
+        copyBtn('Kopiraj poruku', () => statsMessage(it, per)), copyBtn('Kopiraj izveštaj', () => statsReport(it, per)), chartBtn]),
+      chartHolder
     ]);
   }
 
