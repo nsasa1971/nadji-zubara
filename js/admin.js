@@ -61,7 +61,7 @@
 
   let tab = 'overview';
   let claimFilter = 'pending';
-  let counts = {claims:0, changes:0, expiring:0, expired:0, due:0, newc:0, loaded:false};
+  let counts = {claims:0, changes:0, expiring:0, expired:0, due:0, newc:0, newTakeovers:0, newEdits:0, loaded:false};
   let newFilter = 'pending';
   let flash = null;     // {text, ok}
   const content = el('div', {id:'adminContent'});
@@ -104,7 +104,7 @@
   /* ------------------------------------------------------------ pomoćni elementi */
   function clinicInfo(clinicId){
     const c = typeof getClinicById === 'function' ? getClinicById(clinicId) : null;
-    return c ? {name:c.name, address:c.address || '', phone:c.phone || ''} : {name:clinicId, address:'', phone:''};
+    return c ? {name:c.name, address:c.address || '', phone:c.phone || '', city:c.city || ''} : {name:clinicId, address:'', phone:'', city:''};
   }
   function telHref(p){ const d = String(p || '').replace(/[^0-9+]/g, ''); return /^\+?[0-9]{5,20}$/.test(d) ? 'tel:' + d : null; }
   function chip(label, cls){ return el('span', {class:'chip ' + cls}, label); }
@@ -286,7 +286,10 @@
       ]));
       out.push(el('div', {class:'info-card'}, kids));
     });
-    (await ownerEditsSection()).forEach(n => out.push(n));
+    const sec = await ownerEditsSection();
+    // „2 čeka + 5 novih“: izmene koje čekaju odobrenje, posebno od izmena vlasnika objavljenih posle mog poslednjeg ulaska u ovaj tab
+    out.unshift(el('p', {class:'adm-sum', role:'status'}, data.length + ' čeka + ' + (sec.newCount || 0) + ' novih'));
+    sec.forEach(n => out.push(n));
     return out;
   }
 
@@ -354,13 +357,14 @@
       return out;
     }
     if(!data.length){ out.push(el('div', {class:'info-card'}, 'Još nema izmena koje su vlasnici sami objavili.')); return out; }
+    out.newCount = data.filter(e => !e.reverted_at && isNewItem('changes', e.changed_at)).length;
     data.forEach(e => {
       const info = clinicInfo(e.clinic_id);
       const fname = EDIT_FIELD[e.field] || e.field;
       const kids = [
         el('div', {class:'oe-head'}, [
           el('div', {class:'oe-title'}, [el('strong', {}, fname + ' — ' + info.name), el('div', {class:'oe-sub'}, info.address)]),
-          e.reverted_at ? chip('Poništeno', 'chip-pending') : null].filter(Boolean)),
+          e.reverted_at ? chip('Poništeno', 'chip-pending') : newChip('changes', e.changed_at)].filter(Boolean)),
         editRow('Nalog', document.createTextNode(e.email || '')), editRow('Vreme', document.createTextNode(fmtDate(e.changed_at))),
         editRow('Bilo', editValueNode(e.field, e.old_value)), editRow('Sada', editValueNode(e.field, e.new_value))
       ];
@@ -585,8 +589,35 @@
     const d = daysLeft(exp);
     return fmtDay(exp) + (d > 0 ? ' (za ' + d + (d === 1 ? ' dan)' : ' dana)') : ' (istekao pre ' + Math.max(1, -d) + (Math.max(1, -d) === 1 ? ' dan)' : ' dana)'));
   }
+  const PLAN_LABEL = {'osnovni':'Osnovni', 'profil-plus':'Profil+'};
+  async function takeoversSection(){
+    const rows = await fetchTakeovers();
+    if(!rows) return [];
+    const fresh = rows.filter(t => isNewItem('profiles', t.at)).sort((a, b) => new Date(b.at) - new Date(a.at));
+    if(!fresh.length) return [];
+    // naziv i grad: uvezene ordinacije iz kataloga, nove (nova-…) iz admin_list_new_clinics
+    let nc = {};
+    if(fresh.some(t => /^nova-/.test(t.clinic_id || ''))){
+      const r = await sb.rpc('admin_list_new_clinics');
+      (r.data || []).forEach(n => { nc[n.clinic_id] = n; });
+    }
+    const out = [el('h2', {class:'adm-h2', style:'margin:0 0 6px;font-size:19px;'}, 'Nova preuzimanja (' + fresh.length + ')'),
+      el('p', {class:'adm-hint', style:'margin:0 0 12px;'}, 'Profili koje je vlasnik preuzeo posle vašeg poslednjeg ulaska u ovaj tab.')];
+    fresh.slice(0, 30).forEach(t => {
+      const info = clinicInfo(t.clinic_id), n = nc[t.clinic_id];
+      const name = (n && n.naziv) || info.name, city = (n && n.grad) || info.city || '';
+      const plan = t.plan ? (PLAN_LABEL[t.plan] || t.plan) : (takeoversNoPlan ? '— (prikazuje se posle migracije 160)' : '—');
+      out.push(el('div', {class:'info-card takeover-card'}, [
+        el('div', {class:'oe-head'}, [el('div', {class:'oe-title'}, [el('strong', {}, name), el('div', {class:'oe-sub'}, city || info.address)]), chip('Novo', 'chip-new')]),
+        row('Paket', plan), row('Preuzeto', fmtDate(t.at)), row('Vlasnik', t.email || ''),
+        el('div', {style:'margin-top:10px;'}, [el('a', {class:'btn btn-outline-navy btn-sm', href:'ordinacija.html?id=' + encodeURIComponent(t.clinic_id), target:'_blank', rel:'noopener'}, 'Otvori profil')])
+      ]));
+    });
+    return out;
+  }
   async function viewProfiles(){
     const out = [];
+    (await takeoversSection()).forEach(n => out.push(n));
     const { data, error } = await sb.rpc('admin_list_profiles');
     if(error){ out.push(el('div', {class:'info-card'}, errText(error))); return out; }
     if(!data.length){ out.push(el('div', {class:'info-card'}, 'Još nijedan profil nije objavljen.')); return out; }
@@ -1537,6 +1568,29 @@
     seen[k] = now;
     try{ localStorage.setItem(SEEN_KEY, JSON.stringify(seen)); }catch(e){}
   }
+  // Osnova za značke: vreme poslednjeg ulaska u tab. Dok tab nikad nije otvoren, osnova je prvo učitavanje admina (ništa nije „novo“).
+  function seenAt(k){
+    try{ const o = JSON.parse(localStorage.getItem(SEEN_KEY) || '{}') || {}; return typeof o[k] === 'number' ? o[k] : null; }catch(e){ return null; }
+  }
+  function ensureSeenBaseline(){
+    let o = {};
+    try{ o = JSON.parse(localStorage.getItem(SEEN_KEY) || '{}') || {}; }catch(e){}
+    let ch = false;
+    ['profiles', 'changes'].forEach(k => { if(typeof o[k] !== 'number'){ o[k] = Date.now(); ch = true; } });
+    if(ch){ try{ localStorage.setItem(SEEN_KEY, JSON.stringify(o)); }catch(e){} }
+  }
+  // preuzimanja profila (verified): nova funkcija admin_list_takeovers (migracija 160, sa paketom); bez nje admin_list_claims('verified'), bez paketa
+  let takeoversNoPlan = false;
+  async function fetchTakeovers(){
+    let r = await sb.rpc('admin_list_takeovers', {p_limit: 100});
+    if(!r.error && Array.isArray(r.data)){ takeoversNoPlan = false; return r.data.map(t => ({clinic_id:t.clinic_id, email:t.email, plan:t.plan, at:t.taken_at, valid_until:t.valid_until})); }
+    const m = (r.error && ((r.error.message || '') + ' ' + (r.error.code || ''))) || '';
+    if(!/admin_list_takeovers|PGRST202|42883/.test(m)) return null;
+    r = await sb.rpc('admin_list_claims', {p_status:'verified'});
+    if(r.error || !Array.isArray(r.data)) return null;
+    takeoversNoPlan = true;
+    return r.data.map(t => ({clinic_id:t.clinic_id, email:t.email, plan:null, at:t.claimed_at || t.decided_at || t.requested_at, valid_until:null}));
+  }
   function isNewItem(k, when){
     const t = when ? new Date(when).getTime() : NaN;
     return !!(seenBase[k] && t && t > seenBase[k]);
@@ -1550,6 +1604,14 @@
       const n = badgeFor(b.getAttribute('data-tab'));
       const bd = b.querySelector('.adm-badge');
       if(bd){ bd.textContent = n > 99 ? '99+' : String(n); bd.hidden = !(n > 0); }
+      // posebna značka za novo od poslednjeg ulaska: Profili = nova preuzimanja, Izmene = nove izmene vlasnika
+      const k = b.getAttribute('data-tab');
+      const nn = k === 'profiles' ? counts.newTakeovers : k === 'changes' ? counts.newEdits : 0;
+      const nb = b.querySelector('.adm-badge-new');
+      if(nb){
+        nb.textContent = nn > 99 ? '99+' : String(nn); nb.hidden = !(nn > 0);
+        nb.setAttribute('aria-label', (k === 'profiles' ? 'Novih preuzimanja: ' : 'Novih izmena vlasnika: ') + nn);
+      }
     });
     const big = document.querySelectorAll('.adm-big b');
     if(big.length === 3){ big[0].textContent = counts.claims; big[1].textContent = counts.changes; big[2].textContent = counts.expiring; }
@@ -1557,7 +1619,13 @@
   }
   async function loadCounts(){
     if(!sb) return;
-    const [c, ch, pr, ou, nc] = await Promise.all([sb.rpc('admin_list_claims', {p_status:'pending'}), sb.rpc('admin_list_changes'), sb.rpc('admin_list_profiles'), sb.rpc('admin_list_outreach'), sb.rpc('admin_list_new_clinics')]);
+    ensureSeenBaseline();
+    const [c, ch, pr, ou, nc, oe, tk] = await Promise.all([sb.rpc('admin_list_claims', {p_status:'pending'}), sb.rpc('admin_list_changes'), sb.rpc('admin_list_profiles'), sb.rpc('admin_list_outreach'), sb.rpc('admin_list_new_clinics'),
+      sb.rpc('admin_list_owner_edits', {p_limit: 300}), fetchTakeovers()]);
+    // nove stavke od poslednjeg otvaranja taba (ulaskom u tab osnova se pomera na „sada“)
+    const sInch = seenAt('changes'), sPro = seenAt('profiles');
+    if(!oe.error && Array.isArray(oe.data) && sInch) counts.newEdits = oe.data.filter(e => !e.reverted_at && new Date(e.changed_at).getTime() > sInch).length;
+    if(Array.isArray(tk) && sPro) counts.newTakeovers = tk.filter(t => t.at && new Date(t.at).getTime() > sPro).length;
     if(!nc.error && Array.isArray(nc.data)) counts.newc = nc.data.filter(n => n.status === 'pending').length;
     if(c.error && ch.error && pr.error) return;
     if(!ou.error && ou.data){ const today = new Date().toISOString().slice(0, 10); counts.due = ou.data.filter(o => o.next_contact_at && o.next_contact_at <= today && o.status !== 'odbila').length; }
@@ -1745,8 +1813,9 @@
     // donja traka sa tabovima i značkama
     const nav = el('nav', {class:'adm-nav', 'aria-label':'Administracija'}, NAV.map(([k, l, ic]) => {
       const badge = el('span', {class:'adm-badge', hidden:''}, '0');
+      const newBadge = el('span', {class:'adm-badge adm-badge-new', hidden:''}, '0');
       const ico = el('span', {class:'adm-ico', 'aria-hidden':'true'}); ico.innerHTML = ICONS[ic] || '';
-      const b = el('button', {type:'button', class:'adm-navbtn' + (tab === k ? ' active' : ''), 'data-tab':k, 'aria-current': tab === k ? 'page' : 'false'}, [ico, el('span', {class:'adm-lbl'}, l), badge]);
+      const b = el('button', {type:'button', class:'adm-navbtn' + (tab === k ? ' active' : ''), 'data-tab':k, 'aria-current': tab === k ? 'page' : 'false'}, [ico, el('span', {class:'adm-lbl'}, l), badge, newBadge]);
       b.addEventListener('click', () => { tab = k; flash = null; render(); });
       return b;
     }));
