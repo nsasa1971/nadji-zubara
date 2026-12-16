@@ -328,8 +328,58 @@ const PF = (function(){
         body: JSON.stringify({p_clinic_id: clinicId})
       }).catch(() => {});
     };
-    const token = sessionToken();
-    if(!token) send(); else isAdminOrOwner(clinicId, token).then(skip => { if(!skip) send(); });
+    const proceed = () => {
+      const token = sessionToken();
+      if(!token) send(); else isAdminOrOwner(clinicId, token).then(skip => { if(!skip) send(); });
+    };
+    // Poziv (klik na „Pozovi“) je već radnja posetioca. Pregled se beleži tek posle radnje (v. whenHuman).
+    if(kind === 'view') whenHuman(clinicId, proceed); else proceed();
+  }
+  /* Pregled se beleži tek kad posetilac nešto uradi (prvi dodir, pomeranje miša, skrol ili taster), najranije
+     HUMAN_MIN_MS posle učitavanja stranice i dok je kartica vidljiva. Stranica koja je samo otvorena i ostavljena
+     (program koji izvršava skripte, a nije na listi botova) ne šalje ništa. */
+  const HUMAN_MIN_MS = 3000;
+  const HUMAN_EVENTS = ['touchstart', 'mousemove', 'scroll', 'keydown'];
+  const humanQueue = new Map();   // clinicId -> funkcija koja šalje pregled
+  let humanActed = false, humanWired = false, humanTimer = null;
+  function humanReady(){
+    return humanActed && typeof document !== 'undefined' && document.visibilityState === 'visible'
+      && (typeof performance === 'undefined' || performance.now() >= HUMAN_MIN_MS);
+  }
+  function humanFlush(){
+    if(!humanReady()){
+      if(humanActed && humanQueue.size && typeof performance !== 'undefined' && document.visibilityState === 'visible' && !humanTimer){
+        humanTimer = setTimeout(() => { humanTimer = null; humanFlush(); }, Math.max(50, HUMAN_MIN_MS - performance.now() + 20));
+      }
+      return;
+    }
+    const fns = Array.from(humanQueue.values()); humanQueue.clear();
+    fns.forEach(fn => { try{ fn(); }catch(e){} });
+  }
+  function humanWire(){
+    if(humanWired || typeof document === 'undefined') return;
+    humanWired = true;
+    let lastX = null, lastY = null;
+    const onAct = e => {
+      if(e && e.isTrusted === false) return;   // događaji koje je napravio skript, ne posetilac
+      if(e && e.type === 'mousemove'){
+        // preglednik sam šalje „lažni“ mousemove posle iscrtavanja (miš miruje): računa se tek stvarno pomeranje
+        const x = e.clientX, y = e.clientY;
+        if(lastX === null){ lastX = x; lastY = y; return; }
+        if(x === lastX && y === lastY) return;
+      }
+      humanActed = true;
+      HUMAN_EVENTS.forEach(ev => document.removeEventListener(ev, onAct, true));
+      humanFlush();
+    };
+    HUMAN_EVENTS.forEach(ev => document.addEventListener(ev, onAct, {capture: true, passive: true}));
+    document.addEventListener('visibilitychange', humanFlush);
+  }
+  function whenHuman(clinicId, fn){
+    if(typeof document === 'undefined') return;
+    humanQueue.set(clinicId, fn);
+    humanWire();
+    humanFlush();
   }
   function recordView(clinicId){ recordStat('view', clinicId); }
   function recordCall(clinicId){ recordStat('call', clinicId); }
