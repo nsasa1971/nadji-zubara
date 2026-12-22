@@ -1671,3 +1671,8 @@ body:has(.adm-upd) .site-header{top:var(--adm-upd-h,0)}
 .adm-app .info-card,.adm-app .info-card *{overflow-wrap:anywhere;word-break:break-word}
 .adm-app .info-card button,.adm-app .info-card .btn{overflow-wrap:normal;word-break:normal}
 .adm-app .info-card div,.adm-app .info-card span,.adm-app .info-card strong,.adm-app .info-card p{min-width:0;max-width:100%}
+
+/* Admin: pregledi i pozivi ispod kartice ordinacije (dodaje js/admin-cards.js samo prijavljenom adminu) */
+.adm-stat-row{border-radius:0 0 calc(var(--radius) - 1px) calc(var(--radius) - 1px);padding:7px 14px;border-top:1px solid var(--border);font-size:12.5px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere;}
+.adm-stat-row.is-zero{color:#9aa3ad;}
+.adm-stat-row.has-calls{background:#FFF4D6;color:#7A4B00;font-weight:700;}

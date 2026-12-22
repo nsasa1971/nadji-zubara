@@ -123,7 +123,36 @@ document.addEventListener('DOMContentLoaded', () => {
     if(error) return { state: 'error', ids: [] };
     return { state: 'ok', ids: Array.from(new Set((data || []).map(r => r.clinic_id))) };
   }
-  window.NZAcct = { isLoggedIn: () => loggedIn, resolveClinics };
+  window.NZAcct = { isLoggedIn: () => loggedIn, resolveClinics, getSb };
+
+  /* Admin: brojke pregleda i poziva ispod kartica ordinacija (js/admin-cards.js).
+     Ništa se ne učitava i ne šalje dok nije prijavljen administrator: potreban je zapamćen znak administratora
+     (admin aplikacija ga postavlja posle provere is_admin) koji odgovara sačuvanoj sesiji. Neprijavljeni posetioci i
+     obični nalozi ne preuzimaju taj fajl i ne šalju nijedan dodatni upit. Pravu proveru radi baza (is_admin()). */
+  (function(){
+    function storedUserId(){
+      try{
+        for(let i = 0; i < localStorage.length; i++){
+          const k = localStorage.key(i);
+          if(/^sb-[a-z0-9]+-auth-token$/.test(k)){
+            const v = JSON.parse(localStorage.getItem(k) || 'null');
+            if(v && v.user && v.user.id) return String(v.user.id);
+          }
+        }
+      }catch(e){}
+      return '';
+    }
+    let hint = '';
+    try{ hint = localStorage.getItem('nz_adm_v1') || ''; }catch(e){}
+    if(!hint || storedUserId() !== hint) return;
+    const go = () => {
+      const search = /\/pretraga\.html$/.test(location.pathname);
+      if(!search && !document.querySelector('.clinic-card[data-cid]')) return;
+      addScript('/js/admin-cards.js').catch(() => {});
+    };
+    const start = () => { if('requestIdleCallback' in window) requestIdleCallback(go, {timeout: 4000}); else setTimeout(go, 2000); };
+    if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+  })();
 
   // "Moja ordinacija": jedna → izmena profila; više → spisak (Moj nalog); nijedna → poruka
   async function myClinic(){
