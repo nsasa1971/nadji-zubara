@@ -1557,6 +1557,11 @@
   const NAV = [['overview','Pregled','target'],['claims','Zahtevi','phone'],['changes','Izmene','info'],['profiles','Profili','building'],['campaign','Kampanja','flag'],['newc','Nove','pin'],['stats','Posete','list']];
   /* "Novo": stavka koja je stigla posle mog poslednjeg ulaska u taj tab (pamti se u ovom pregledaču). Osnova se postavlja pri
      ulasku u tab i ne menja se dok sam u njemu (filter, radnja), pa oznake ostaju do izlaska. Prvi ulazak: ništa nije "Novo". */
+  // Znak administratora u ovom pregledaču (id naloga, ništa tajno): javne stranice (kartice ordinacija) ga koriste da ne šalju
+  // nikakav upit dok nije prijavljen admin. Bezbednost ne zavisi od njega: brojke vraća samo funkcija koja proverava is_admin().
+  function setAdminHint(uid){
+    try{ if(uid) localStorage.setItem('nz_adm_v1', String(uid)); else localStorage.removeItem('nz_adm_v1'); }catch(e){}
+  }
   const SEEN_KEY = 'nz_admin_seen';
   const seenBase = {};
   let lastTab = null;
@@ -1782,6 +1787,7 @@
     if(seq !== renderSeq) return;
     if(recovery && user){ adminShown = false; renderSetPassword(); return; }
     if(recovery && !user){ recovery = false; }   // link nije važio (istekao ili već iskorišćen)
+    if(!user) setAdminHint('');
     if(!user){
       adminShown = false;
       const box = el('div', {class:'info-card adm-login'}, [el('h3', {}, 'Prijava administratora'), el('div', {id:'loginBox'})]);
@@ -1793,6 +1799,7 @@
     if(seq !== renderSeq) return;
     if(error || isAdmin !== true){
       // nije admin: odjava i poruka (bez ponovnog crtanja)
+      setAdminHint('');
       adminShown = false;
       await ownerSignOut();
       app.appendChild(el('div', {class:'info-card'}, [el('h3', {}, 'Nemate pristup'),
@@ -1800,9 +1807,10 @@
         (function(){ const b = el('button', {type:'button', class:'btn btn-primary'}, 'Nazad na prijavu'); b.addEventListener('click', render); return b; })()]));
       return;
     }
+    setAdminHint(user.id);   // javne stranice tek tada proveravaju admina i prikazuju brojke na karticama
     startAutoRefresh();
     const out = el('button', {type:'button', class:'btn btn-outline-navy btn-sm'}, 'Odjavi se');
-    out.addEventListener('click', async () => { adminShown = false; await ownerSignOut(); render(); });
+    out.addEventListener('click', async () => { adminShown = false; setAdminHint(''); await ownerSignOut(); render(); });
     app.appendChild(el('div', {class:'adm-top'}, [el('div', {class:'adm-who'}, ['Prijavljeni ste kao ', el('strong', {}, user.email || '')]), out]));
     if(flash){
       app.appendChild(el('div', {class:'info-card', role:'status', style:'padding:12px 16px;color:' + (flash.ok ? 'var(--open)' : 'var(--closed)') + ';font-weight:600;'}, flash.text));
