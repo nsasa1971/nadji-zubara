@@ -1411,6 +1411,7 @@ a.tag-link:hover,a.tag-link:focus-visible{background:var(--primary-light);border
 .adm-app{display:flex;flex-direction:column;gap:14px;}
 .adm-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;order:1;}
 .adm-who{font-size:14px;color:var(--muted);overflow-wrap:anywhere;}
+.adm-top-btns{display:flex;gap:8px;flex-wrap:wrap;}
 .adm-app > #adminContent{order:3;}
 .adm-app > .info-card{order:2;}
 .adm-login{max-width:460px;margin:20px auto 0;width:100%;box-sizing:border-box;}

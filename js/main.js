@@ -146,7 +146,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try{ hint = localStorage.getItem('nz_adm_v1') || ''; }catch(e){}
     if(!hint || storedUserId() !== hint) return;
     const go = () => {
-      const search = /\/pretraga\.html$/.test(location.pathname);
+      const search = /\/pretraga(\.html)?\/?$/.test(location.pathname);   // Netlify skraćuje adresu (bez .html)
       if(!search && !document.querySelector('.clinic-card[data-cid]')) return;
       addScript('/js/admin-cards.js').catch(() => {});
     };

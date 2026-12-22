@@ -447,6 +447,7 @@ function getFilteredClinics(){
     case 'price-asc': list.sort((a,b)=>a.priceRange-b.priceRange); break;
     case 'price-desc': list.sort((a,b)=>b.priceRange-a.priceRange); break;
     case 'name': list.sort((a,b)=>a.name.localeCompare(b.name,'sr')); break;
+    case 'views': if(window.NZAdminStats) list.sort((a,b)=>window.NZAdminStats.cmp(a.id,b.id)); break;   // samo admin (js/admin-cards.js)
     default:
       // Tačno poklapanje grada sa upitom ima prednost nad poklapanjem u nazivu.
       // (Array.sort je stabilan, pa ostali redosled ostaje kakav je bio.)

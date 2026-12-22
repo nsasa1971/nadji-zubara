@@ -1811,7 +1811,9 @@
     startAutoRefresh();
     const out = el('button', {type:'button', class:'btn btn-outline-navy btn-sm'}, 'Odjavi se');
     out.addEventListener('click', async () => { adminShown = false; setAdminHint(''); await ownerSignOut(); render(); });
-    app.appendChild(el('div', {class:'adm-top'}, [el('div', {class:'adm-who'}, ['Prijavljeni ste kao ', el('strong', {}, user.email || '')]), out]));
+    // "Otvori sajt": javni sajt kakav vide posetioci (u običnom pregledaču, van aplikacije); prijava admina važi i tamo
+    const site = el('a', {class:'btn btn-outline-navy btn-sm', href:'/', target:'_blank', rel:'noopener'}, 'Otvori sajt');
+    app.appendChild(el('div', {class:'adm-top'}, [el('div', {class:'adm-who'}, ['Prijavljeni ste kao ', el('strong', {}, user.email || '')]), el('div', {class:'adm-top-btns'}, [site, out])]));
     if(flash){
       app.appendChild(el('div', {class:'info-card', role:'status', style:'padding:12px 16px;color:' + (flash.ok ? 'var(--open)' : 'var(--closed)') + ';font-weight:600;'}, flash.text));
       flash = null;

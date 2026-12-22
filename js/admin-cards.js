@@ -35,20 +35,45 @@
     r.data.forEach(x => { if(x && stats.has(x.clinic_id)) stats.set(x.clinic_id, {v: Number(x.pregledi) || 0, c: Number(x.pozivi) || 0}); });
   }
 
+  // Učitava brojke za zadate id-jeve (najviše CHUNK po pozivu, do 4 poziva istovremeno); već tražene se preskaču.
+  async function loadIds(ids){
+    const need = [];
+    ids.forEach(id => { if(ID.test(id) && !asked.has(id) && need.indexOf(id) < 0) need.push(id); });
+    const parts = [];
+    for(let i = 0; i < need.length; i += CHUNK) parts.push(need.slice(i, i + CHUNK));
+    parts.forEach(part => part.forEach(id => asked.add(id)));
+    let next = 0;
+    const worker = async () => {
+      while(next < parts.length && !dead){
+        const part = parts[next++];
+        try{ await fetchChunk(part); }catch(e){}
+      }
+    };
+    await Promise.all([worker(), worker(), worker(), worker()]);
+    return need.length;
+  }
+
+  // Sortiranje pretrage "Najviše pregleda": ordinacije bez brojki se računaju kao 0 i 0
+  const num = id => stats.get(id) || {v: 0, c: 0};
+  window.NZAdminStats = { cmp: (a, b) => { const x = num(a), y = num(b); return (y.v - x.v) || (y.c - x.c); } };
+
   async function run(){
     if(dead || !sbc) return;
     if(running){ again = true; return; }
     running = true;
     try{
-      const cards = Array.from(document.querySelectorAll('.clinic-card'));
-      const need = [];
-      cards.forEach(c => { const id = idOf(c); if(ID.test(id) && !asked.has(id) && need.indexOf(id) < 0) need.push(id); });
-      for(let i = 0; i < need.length && !dead; i += CHUNK){
-        const part = need.slice(i, i + CHUNK);
-        part.forEach(id => asked.add(id));
-        try{ await fetchChunk(part); }catch(e){}
-      }
+      const ids = Array.from(document.querySelectorAll('.clinic-card')).map(idOf);
+      await loadIds(ids);
       if(!dead) document.querySelectorAll('.clinic-card').forEach(paint);
+      // izabrano sortiranje po pregledima: brojke za sve ordinacije u rezultatu (ne samo za prikazane kartice)
+      const sel = document.getElementById('sortSelect');
+      if(!dead && sel && sel.value === 'views' && typeof getFilteredClinics === 'function' && typeof applyFilters === 'function'){
+        sel.disabled = true;
+        let added = 0;
+        try{ added = await loadIds(getFilteredClinics().map(c => c.id)); }catch(e){}
+        sel.disabled = false;
+        if(added > 0) applyFilters(false);   // ponovo poređa; kartice se iscrtavaju iznova pa red dobijaju iz keša
+      }
     }catch(e){}
     running = false;
     if(again){ again = false; schedule(); }
@@ -73,6 +98,13 @@
         return;
       }
       try{ sessionStorage.setItem(ck, '1'); }catch(e){}
+    }
+    // admin: dodatno sortiranje u pretrazi (samo kad stranica ima izbor sortiranja)
+    const sort = document.getElementById('sortSelect');
+    if(sort && !sort.querySelector('option[value="views"]')){
+      const o = document.createElement('option'); o.value = 'views'; o.textContent = 'Najviše pregleda (admin, 30 dana)';
+      sort.appendChild(o);
+      sort.addEventListener('change', () => { if(sort.value === 'views') schedule(); });
     }
     // kartice se iscrtavaju iznova (učitaj još, filteri, sortiranje): nove kartice se prate posmatračem promena
     new MutationObserver(schedule).observe(document.body, {childList: true, subtree: true});
