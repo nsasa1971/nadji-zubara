@@ -1649,12 +1649,125 @@
     adminShown = true;
     if(refreshTimer) return;
     refreshTimer = setInterval(() => { if(document.visibilityState === 'visible' && adminShown) loadCounts(); }, 60000);
-    document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible' && adminShown) loadCounts(); });
+    document.addEventListener('visibilitychange', () => {
+      if(document.visibilityState !== 'visible' || !adminShown) return;
+      if(tab === 'overview'){ if(!(ovImp && ovImp.picking)) render(); } else loadCounts();   // dok je izbor fajla otvoren ne iscrtava se ništa; uvoz (polje, pregled, poruka) preživljava svako iscrtavanje   // Pregled se iscrtava iznova (brojke i grafikon); ostali tabovi osvežavaju samo značke
+    });
   }
 
-  /* ------------------------------------------------------------------ Pregled */
+  /* ------------------------------------------------------------------ Pregled (dashboard) */
+  // Jedan poziv za brojke (admin_overview) + admin_stats_daily i admin_gsc_daily za grafikon, sve paralelno.
+  // Boje po značenju: zeleno = pozivi i rast, plavo = pregledi, narandžasto = čeka vašu odluku (i Google), crveno = pad/upozorenje.
+  const OV_MARK = '2026-12-17';   // od ovog dana se pregledi broje samo posle stvarne interakcije posetioca
+  let ovDays = 30, ovOpen = '';   // broj dana u grafikonu i otvorena lista ('cand' | 'views'); pamte se između osvežavanja
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  const sv = (name, attrs, kids) => { const n = document.createElementNS(SVGNS, name); Object.keys(attrs || {}).forEach(k => n.setAttribute(k, attrs[k])); (kids || []).forEach(c => n.appendChild(c)); return n; };
+  const fmtN = n => Number(n || 0).toLocaleString('sr-Latn-RS');
+  const ovDM = iso => { const p = String(iso).split('-'); return +p[2] + '.' + +p[1] + '.'; };
+  const ovDMY = iso => { const p = String(iso).split('-'); return +p[2] + '.' + +p[1] + '.' + p[0]; };
+  const ovPct = x => { const r = Math.round(x * 10) / 10; if(x > 0 && r === 0) return '<0,1%'; return (Number.isInteger(r) ? String(r) : r.toFixed(1).replace('.', ',')) + '%'; };
+  const isMissingFn = e => !!e && /PGRST202|42883|could not find the function|schema cache|does not exist/i.test((e.message || '') + ' ' + (e.code || ''));
+
+  // promena u odnosu na prethodni period: {txt, cls}
+  function trend(cur, prev){
+    cur = Number(cur) || 0; prev = Number(prev) || 0;
+    if(cur === prev) return {txt: '— bez promene', cls: 'flat'};
+    if(prev === 0) return {txt: '▲ novo', cls: 'up'};
+    const p = Math.round((cur - prev) / prev * 100);
+    return cur > prev ? {txt: '▲ +' + p + '%', cls: 'up'} : {txt: '▼ ' + p + '%', cls: 'down'};
+  }
+  function sparkline(values, color){
+    const W = 84, H = 26, n = values.length, mx = Math.max.apply(null, values.concat([1]));
+    if(n < 2) return el('span');
+    const pts = values.map((v, i) => (i * (W - 2) / (n - 1) + 1).toFixed(1) + ',' + (H - 2 - v / mx * (H - 5)).toFixed(1)).join(' ');
+    const s = sv('svg', {viewBox:'0 0 ' + W + ' ' + H, class:'ov-spark', 'aria-hidden':'true', focusable:'false'}, [sv('polyline', {points:pts, fill:'none', stroke:color, 'stroke-width':'2', 'stroke-linecap':'round', 'stroke-linejoin':'round'})]);
+    return s;
+  }
+
   async function viewOverview(){
-    await loadCounts();
+    const [, ov, dd, gg] = await Promise.all([loadCounts(), sb.rpc('admin_overview', {p_days: 30}), sb.rpc('admin_stats_daily', {p_days: 90, p_clinic_id: null}), sb.rpc('admin_gsc_daily', {p_days: 90})]);
+    const go = k => { tab = k; flash = null; render(); };
+    if(ov.error || isMissingFn(gg.error)){
+      const waiting = isMissingFn(ov.error) || isMissingFn(gg.error);
+      return [el('div', {class:'info-card ov-wait', role:'status'}, [el('h3', {style:'margin:0 0 6px;'}, waiting ? 'Dashboard čeka migraciju' : 'Dashboard trenutno nije dostupan'),
+        el('p', {style:'margin:0;color:var(--muted);'}, waiting ? 'Pregled će se pojaviti čim se primeni migracija 180. Ostali tabovi rade kao i ranije.' : 'Podaci se nisu učitali. Pokušajte ponovo za nekoliko trenutaka.')])].concat(viewOverviewBasic());
+    }
+    const o = ov.data || {};
+    const daily = (!dd.error && Array.isArray(dd.data)) ? dd.data : [];
+    const gsc = (!gg.error && Array.isArray(gg.data)) ? gg.data : [];
+    const out = [];
+
+    /* 1) Vredi pogledati danas */
+    out.push(el('h2', {class:'ov-h'}, 'Vredi pogledati danas'));
+    const mkCard = (cls, icon, title, n, text, onClick, open) => {
+      const ico = el('span', {class:'ov-ico', 'aria-hidden':'true'}); ico.innerHTML = ICONS[icon] || '';
+      const attrs = {type:'button', class:'ov-card ov-' + cls + (n > 0 ? '' : ' ov-zero') + (open ? ' ov-open' : ''), 'aria-label': title + ': ' + n};
+      if(open !== undefined) attrs['aria-expanded'] = String(!!open);
+      const b = el('button', attrs, [ico, el('span', {class:'ov-ct'}, title), el('b', {class:'ov-n'}, String(n)), el('span', {class:'ov-tx'}, text)]);
+      b.addEventListener('click', onClick);
+      return b;
+    };
+    const cands = Array.isArray(o.candidates) ? o.candidates : [], vnc = Array.isArray(o.views_no_calls) ? o.views_no_calls : [];
+    const nCand = Number(o.candidates_total) || 0, nVnc = Number(o.views_no_calls_total) || 0, minV = Number(o.min_views) || 10;
+    const toggle = k => () => { ovOpen = ovOpen === k ? '' : k; render(); };
+    out.push(el('div', {class:'ov-cards'}, [
+      mkCard('good', 'checkCircle', 'Nova preuzimanja', counts.newTakeovers, counts.newTakeovers ? 'Vlasnici su preuzeli profil od vaše poslednje posete.' : 'Nema novih preuzimanja.', () => go('profiles')),
+      mkCard('wait', 'info', 'Izmene na odobrenju', counts.changes, counts.changes ? 'Čekaju vašu odluku.' : 'Ništa ne čeka.', () => go('changes')),
+      mkCard('call', 'phone', 'Kandidati za ponudu', nCand, nCand ? 'Posetioci su ih zvali, a nemaju vlasnika (' + (o.days || 30) + ' dana).' : 'Nema ordinacija sa pozivima bez vlasnika.', toggle('cand'), ovOpen === 'cand'),
+      mkCard('view', 'search', 'Pregledi bez poziva', nVnc, nVnc ? minV + '+ pregleda, nijedan poziv, nemaju vlasnika.' : 'Nema takvih ordinacija.', toggle('views'), ovOpen === 'views')
+    ]));
+    const extra = [];
+    if(counts.claims) { const b = el('button', {type:'button', class:'ov-chip ov-chip-wait'}, 'Zahtevi na čekanju: ' + counts.claims); b.addEventListener('click', () => go('claims')); extra.push(b); }
+    if(counts.expiring || counts.expired){
+      const b = el('button', {type:'button', class:'ov-chip ov-chip-alert'}, 'Profili ističu u 30 dana: ' + counts.expiring + (counts.expired ? ' · istekli: ' + counts.expired : ''));
+      b.addEventListener('click', () => go('profiles')); extra.push(b);
+    }
+    if(extra.length) out.push(el('div', {class:'ov-chips'}, extra));
+    if(ovOpen){
+      const list = ovOpen === 'cand' ? cands : vnc, total = ovOpen === 'cand' ? nCand : nVnc;
+      const items = list.slice(0, 100).map(x => {
+        const ci = clinicInfo(x.clinic_id);
+        const a = el('a', {class:'ov-li-link', href:'/ordinacija.html?id=' + encodeURIComponent(x.clinic_id), target:'_blank', rel:'noopener'}, 'Otvori');
+        return el('li', {class:'ov-li'}, [el('div', {class:'ov-li-main'}, [el('strong', {}, ci.name), el('span', {class:'ov-li-city'}, ci.city || '')]),
+          el('div', {class:'ov-li-nums'}, [el('span', {class:'ov-calls'}, '📞 ' + fmtN(x.pozivi)), el('span', {class:'ov-views'}, '👁 ' + fmtN(x.pregledi)), a])]);
+      });
+      out.push(el('div', {class:'info-card ov-list', role:'region', 'aria-label': ovOpen === 'cand' ? 'Kandidati za ponudu' : 'Pregledi bez poziva'}, [
+        el('h3', {style:'margin:0 0 4px;'}, ovOpen === 'cand' ? 'Kandidati za ponudu' : 'Mnogo pregleda, nijedan poziv'),
+        el('p', {class:'adm-hint', style:'margin:0 0 8px;'}, (ovOpen === 'cand' ? 'Bar jedan poziv u poslednjih ' + (o.days || 30) + ' dana, bez vlasnika. ' : minV + '+ pregleda i 0 poziva u poslednjih ' + (o.days || 30) + ' dana, bez vlasnika. ') + (total > list.length ? 'Prikazano prvih ' + Math.min(list.length, 100) + ' od ' + total + '.' : 'Ukupno: ' + total + '.')),
+        el('ul', {class:'ov-ul'}, items)]));
+    }
+
+    /* 2) Četiri velike brojke */
+    const D = o.days || 30;
+    out.push(el('h2', {class:'ov-h'}, ['Poslednjih ' + D + ' dana ', el('small', {}, 'prema prethodnih ' + D)]));
+    const last = daily.slice(-D);
+    const kpi = (cls, title, cur, prev, series, color, sub) => {
+      const t = trend(cur, prev);
+      return el('div', {class:'ov-kpi ov-' + cls}, [el('span', {class:'ov-kt'}, title), el('b', {class:'ov-kn'}, fmtN(cur)),
+        el('span', {class:'ov-trend ov-' + t.cls}, t.txt), series ? sparkline(series, color) : el('span'), el('span', {class:'ov-ks'}, sub)]);
+    };
+    out.push(el('div', {class:'ov-kpis'}, [
+      kpi('call', 'Pozivi', o.calls, o.calls_prev, last.map(r => r.pozivi), '#16A34A', 'prethodno: ' + fmtN(o.calls_prev)),
+      kpi('view', 'Pregledi', o.views, o.views_prev, last.map(r => r.pregledi), '#2563EB', 'prethodno: ' + fmtN(o.views_prev)),
+      kpi('call', 'Aktivni Profil+', o.plus, o.plus_prev, null, '', 'pre ' + D + ' dana: ' + fmtN(o.plus_prev)),
+      kpi('own', 'Ordinacije sa vlasnikom', o.owners, o.owners_prev, null, '', 'pre ' + D + ' dana: ' + fmtN(o.owners_prev))
+    ]));
+
+    /* 3) Grafikon po danima */
+    out.push(el('h2', {class:'ov-h'}, 'Pregledi i pozivi po danima'));
+    out.push(overviewChart(daily, gsc));
+    out.push(gscImportBox(gsc));
+
+    /* 4) Krug: ko ima vlasnika */
+    out.push(el('h2', {class:'ov-h'}, 'Ko vodi svoj profil'));
+    out.push(ownersDonut(o));
+    out.push(el('p', {class:'adm-hint'}, 'Brojevi se osvežavaju čim se vratite u aplikaciju.'));
+    out.push(el('p', {class:'adm-hint adm-version', id:'admVersion'}));
+    return out;
+  }
+
+  // stara tri brojača (rezerva dok migracija 180 nije primenjena)
+  function viewOverviewBasic(){
     const go = k => { tab = k; flash = null; render(); };
     const card = (n, label, k, hint) => {
       const b = el('button', {type:'button', class:'adm-big-card', 'aria-label':label + ': ' + n}, [
@@ -1670,6 +1783,189 @@
     out.push(el('p', {class:'adm-hint'}, 'Brojevi se sami osvežavaju na svakih 60 sekundi dok je aplikacija otvorena, i čim se vratite u nju.'));
     out.push(el('p', {class:'adm-hint adm-version', id:'admVersion'}));
     return out;
+  }
+
+  // linijski grafikon: pregledi (plavo), pozivi (zeleno), Google klikovi (narandžasto, ako su uvezeni). Svaka linija ima svoju razmeru.
+  function overviewChart(daily, gsc){
+    const W = 320, H = 190, L = 6, R = 6, T = 14, B = 24;
+    const box = el('div', {class:'info-card ov-chart'});
+    const chips = el('div', {class:'camp-chips', role:'group', 'aria-label':'Broj dana u grafikonu'});
+    const holder = el('div', {class:'ov-svgwrap'});
+    const info = el('p', {class:'ov-info', role:'status'}, 'Dodirnite dan za brojke.');
+    const legend = el('div', {class:'ov-legend'});
+    const note = el('p', {class:'adm-hint ov-note'});
+    const gnote = el('p', {class:'adm-hint ov-note'});
+    const gmap = {}; gsc.forEach(r => { gmap[r.dan] = r; });
+    function paint(){
+      chips.textContent = '';
+      [7, 30, 90].forEach(d => {
+        const b = el('button', {type:'button', class:'camp-chip' + (d === ovDays ? ' active' : ''), 'aria-pressed': d === ovDays ? 'true' : 'false'}, d + ' dana');
+        b.addEventListener('click', () => { if(d === ovDays) return; ovDays = d; paint(); });
+        chips.appendChild(b);
+      });
+      holder.textContent = ''; legend.textContent = '';
+      const rows = daily.slice(-ovDays);
+      if(!rows.length){ holder.appendChild(el('p', {class:'adm-hint'}, 'Nema podataka o posetama za izabrani period.')); info.textContent = ''; note.textContent = ''; gnote.textContent = ''; return; }
+      const gvals = rows.map(r => gmap[r.dan] ? gmap[r.dan].klikovi : null);
+      const hasG = gvals.some(v => v != null);
+      const series = [
+        {key:'views', name:'Pregledi', color:'#2563EB', vals: rows.map(r => r.pregledi)},
+        {key:'calls', name:'Pozivi', color:'#16A34A', vals: rows.map(r => r.pozivi)}
+      ];
+      if(hasG) series.push({key:'g', name:'Google klikovi', color:'#F59E0B', vals: gvals});
+      series.forEach(s => { s.max = Math.max.apply(null, s.vals.map(v => v || 0).concat([1])); });
+      const n = rows.length, X = i => n === 1 ? W / 2 : L + i * (W - L - R) / (n - 1), Y = (v, mx) => T + (H - T - B) * (1 - v / mx);
+      const svg = sv('svg', {viewBox:'0 0 ' + W + ' ' + H, class:'ov-svg', role:'img', 'aria-label':'Grafikon poseta po danima', preserveAspectRatio:'xMidYMid meet'});
+      [0, .5, 1].forEach(f => svg.appendChild(sv('line', {x1:L, x2:W - R, y1:(T + (H - T - B) * f).toFixed(1), y2:(T + (H - T - B) * f).toFixed(1), stroke:'#E6EBF0', 'stroke-width':'1'})));
+      const mi = rows.findIndex(r => r.dan === OV_MARK);
+      if(mi >= 0){
+        svg.appendChild(sv('line', {x1:X(mi).toFixed(1), x2:X(mi).toFixed(1), y1:T - 6, y2:H - B, stroke:'#6B7280', 'stroke-width':'1.2', 'stroke-dasharray':'3 3'}));
+        const tx = sv('text', {x:(X(mi) + (mi > n * 0.75 ? -3 : 3)).toFixed(1), y:T - 3, 'font-size':'9', fill:'#4B5563', 'text-anchor': mi > n * 0.75 ? 'end' : 'start', 'font-weight':'700'}); tx.textContent = '17.12.';
+        svg.appendChild(tx);
+      }
+      series.forEach(s => {
+        let d = '', pen = false;
+        s.vals.forEach((v, i) => { if(v == null){ pen = false; return; } d += (pen ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v, s.max).toFixed(1) + ' '; pen = true; });
+        svg.appendChild(sv('path', {d: d.trim(), fill:'none', stroke:s.color, 'stroke-width':'2.2', 'stroke-linejoin':'round', 'stroke-linecap':'round'}));
+        const lv = s.vals[n - 1];
+        if(lv != null) svg.appendChild(sv('circle', {cx:X(n - 1).toFixed(1), cy:Y(lv, s.max).toFixed(1), r:'3.4', fill:'#fff', stroke:s.color, 'stroke-width':'2'}));   // današnji dan (nepotpun)
+      });
+      [[0, 'start'], [Math.floor((n - 1) / 2), 'middle'], [n - 1, 'end']].forEach(a => {
+        if(n < 3 && a[0] === Math.floor((n - 1) / 2) && a[1] === 'middle') return;
+        const t = sv('text', {x:X(a[0]).toFixed(1), y:H - 8, 'font-size':'10', fill:'#5B6676', 'text-anchor':a[1]}); t.textContent = ovDM(rows[a[0]].dan); svg.appendChild(t);
+      });
+      const cross = sv('line', {x1:0, x2:0, y1:T - 6, y2:H - B, stroke:'#0B2545', 'stroke-width':'1', opacity:'0'});
+      const dots = series.map(s => sv('circle', {r:'4', fill:s.color, stroke:'#fff', 'stroke-width':'1.5', opacity:'0'}));
+      svg.appendChild(cross); dots.forEach(c => svg.appendChild(c));
+      const pick = ev => {
+        const rect = svg.getBoundingClientRect(); if(!rect.width) return;
+        const x = (ev.clientX - rect.left) / rect.width * W;
+        const i = Math.max(0, Math.min(n - 1, Math.round((x - L) / ((W - L - R) / Math.max(n - 1, 1)))));
+        cross.setAttribute('x1', X(i).toFixed(1)); cross.setAttribute('x2', X(i).toFixed(1)); cross.setAttribute('opacity', '.5');
+        series.forEach((s, k) => { const v = s.vals[i]; if(v == null){ dots[k].setAttribute('opacity', '0'); } else { dots[k].setAttribute('cx', X(i).toFixed(1)); dots[k].setAttribute('cy', Y(v, s.max).toFixed(1)); dots[k].setAttribute('opacity', '1'); } });
+        const r = rows[i];
+        info.textContent = ovDM(r.dan) + (i === n - 1 ? ' (danas, nepotpuno)' : '') + ': ' + fmtN(r.pregledi) + ' pregleda · ' + fmtN(r.pozivi) + ' poziva' + (hasG ? ' · ' + (gvals[i] == null ? 'Google: nema podataka' : fmtN(gvals[i]) + ' Google klikova') : '');
+      };
+      svg.addEventListener('pointerdown', pick); svg.addEventListener('pointermove', ev => { if(ev.pointerType === 'mouse' || ev.buttons) pick(ev); });
+      holder.appendChild(svg);
+      series.forEach(s => legend.appendChild(el('span', {class:'ov-lg'}, [el('i', {style:'background:' + s.color}), s.name + ' (najviše ' + fmtN(s.max) + ')'])));
+      const first = rows[0].dan;
+      note.textContent = first <= OV_MARK
+        ? 'Isprekidana linija 17.12.2026: od ovog dana se pregledi broje samo posle stvarne interakcije posetioca (strože), pa pad u odnosu na ranije dane ne znači manje posetilaca. Dani 14. i 15.12. su poznata anomalija (neuobičajeno mnogo pregleda).'
+        : '';
+      const gl = gsc.length ? gsc[gsc.length - 1].dan : null;
+      gnote.textContent = gl ? 'Google podaci uvezeni do: ' + ovDMY(gl) + '. Google dani su po pacifičkom vremenu, a brojač po beogradskom, pa se mogu razlikovati.' : 'Google podaci još nisu uvezeni.';
+      info.textContent = 'Dodirnite dan za brojke. Svaka linija ima svoju razmeru.';
+    }
+    paint();
+    box.appendChild(chips); box.appendChild(holder); box.appendChild(info); box.appendChild(legend); box.appendChild(note); box.appendChild(gnote);
+    return box;
+  }
+
+  // ručni uvoz Google podataka (CSV iz Search Console-a): čita se u pregledaču, šalje tek posle potvrde pregleda.
+  // Ceo deo za uvoz (polje za fajl, pregled, poruka) pravi se JEDNOM i čuva van sadržaja koji se iscrtava iznova: kad se Pregled osveži
+  // (povratak u aplikaciju posle izbora fajla na telefonu), isti čvor se samo ponovo ubaci, pa izabrani fajl, pregled i poruka ne nestaju.
+  let ovImp = null;
+  const ovImpBusy = () => !!ovImp && (ovImp.picking || ovImp.parsing || !!ovImp.pre.firstChild);
+  function ovImpReset(){ if(!ovImp) return; ovImp.pre.textContent = ''; ovImp.msg.textContent = ''; ovImp.msg.style.color = ''; ovImp.parsing = false; }
+  function ovImpMsg(text, bad){ ovImp.msg.style.color = bad ? 'var(--closed)' : ''; ovImp.msg.textContent = text; }
+  function readText(f){
+    if(typeof f.text === 'function') return f.text();
+    return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result || '')); fr.onerror = () => rej(fr.error); fr.readAsText(f); });
+  }
+  function gscImportBox(gsc){
+    if(!ovImp){
+      const box = el('div', {class:'info-card ov-import'});
+      const file = el('input', {type:'file', accept:'.csv,text/csv,text/plain,application/vnd.ms-excel,text/comma-separated-values', class:'ov-file', 'aria-label':'CSV fajl iz Search Console-a'});
+      const pick = el('button', {type:'button', class:'btn btn-outline-navy btn-sm'}, 'Uvezi Google podatke');
+      const hint = el('span', {class:'adm-hint', style:'margin:0;'});
+      const msg = el('p', {class:'adm-hint', role:'status', style:'margin:8px 0 0;'});
+      const pre = el('div', {class:'ov-pre'});
+      ovImp = {box, file, hint, msg, pre, picking:false, parsing:false, timer:0};
+      const donePicking = () => { ovImp.picking = false; clearTimeout(ovImp.timer); };
+      pick.addEventListener('click', () => {
+        ovImp.picking = true; clearTimeout(ovImp.timer); ovImp.timer = setTimeout(donePicking, 60000);   // sigurnosni rok ako se izbor otkaže bez događaja
+        file.click();
+      });
+      file.addEventListener('cancel', donePicking);
+      // obrada počinje odmah, u samom change događaju, pre ikakvog osvežavanja; rezultat ide u čvorove koji se ne iscrtavaju iznova
+      file.addEventListener('change', () => {
+        donePicking();
+        const f = file.files && file.files[0];
+        ovImpReset();
+        if(!f){ ovImpMsg('Fajl nije izabran.', true); return; }
+        ovImp.parsing = true; ovImpMsg('Čitam fajl…');
+        handleGscFile(f).catch(e => { ovImpMsg('Fajl se ne može obraditi: ' + ((e && e.message) || 'nepoznata greška') + '. Pokušajte ponovo.', true); }).then(() => { ovImp.parsing = false; });
+        try{ file.value = ''; }catch(e){}   // dozvoljava ponovni izbor istog fajla; File objekat je već uzet
+      });
+      box.appendChild(el('div', {class:'ov-import-row'}, [pick, hint]));
+      box.appendChild(file); box.appendChild(pre); box.appendChild(msg);
+    }
+    ovImp.hint.textContent = gsc.length ? 'Poslednji dan u bazi: ' + ovDMY(gsc[gsc.length - 1].dan) : 'Izvezite „Dijagram“ iz Search Console-a (Performance) i uvezite ga ovde.';
+    return ovImp.box;
+  }
+  async function handleGscFile(f){
+    if(f.size > 2 * 1024 * 1024){ ovImpMsg('Fajl je prevelik (najviše 2 MB).', true); return; }
+    let text = '';
+    try{ text = await readText(f); }catch(e){ ovImpMsg('Fajl se ne može pročitati.', true); return; }
+    const r = window.GscParse ? window.GscParse.parseGsc(text) : {ok:false, error:'Čitač fajla nije učitan. Osvežite stranicu.'};
+    if(!r.ok){ ovImpMsg(r.error || 'Fajl nije u očekivanom obliku.', true); return; }
+    const sum = r.rows.reduce((a, x) => a + x.klikovi, 0);
+    const ok = el('button', {type:'button', class:'btn btn-primary btn-sm'}, 'Potvrdi uvoz');
+    const cancel = el('button', {type:'button', class:'btn btn-outline-navy btn-sm'}, 'Otkaži');
+    cancel.addEventListener('click', () => ovImpReset());
+    ok.addEventListener('click', async () => {
+      ok.disabled = true; cancel.disabled = true; ovImpMsg('Uvozim…');
+      let done = 0;
+      for(let i = 0; i < r.rows.length; i += 1000){
+        const res = await sb.rpc('admin_import_gsc', {p_rows: r.rows.slice(i, i + 1000)});
+        if(res.error){
+          ok.disabled = false; cancel.disabled = false;
+          ovImpMsg(isMissingFn(res.error) ? 'Uvoz čeka migraciju 180.' : /not_admin/.test(res.error.message || '') ? 'Nemate pravo na uvoz.' : /invalid_row/.test(res.error.message || '') ? 'Neki red u fajlu nije ispravan, pa ništa nije uvezeno iz tog dela.' : 'Uvoz nije uspeo. Pokušajte ponovo.', true);
+          return;
+        }
+        done += Number(res.data) || 0;
+      }
+      ovImpReset();
+      flash = {text:'Uvezeno: ' + plural(done, 'dan', 'dana', 'dana') + ' Google podataka (' + ovDMY(r.from) + ' do ' + ovDMY(r.to) + ').', ok:true};
+      render();
+    });
+    ovImp.pre.textContent = '';
+    ovImp.msg.textContent = '';
+    ovImp.pre.appendChild(el('div', {class:'ov-prebox'}, [
+      el('p', {style:'margin:0 0 4px;font-weight:700;color:var(--navy);'}, 'Pregled uvoza'),
+      el('p', {style:'margin:0 0 4px;'}, plural(r.rows.length, 'dan', 'dana', 'dana') + ' (od ' + ovDMY(r.from) + ' do ' + ovDMY(r.to) + '), ukupno ' + fmtN(sum) + ' klikova.'),
+      el('p', {class:'adm-hint', style:'margin:0 0 10px;'}, 'Dani koji već postoje biće zamenjeni novim vrednostima.' + (r.dup ? ' Datum se ponavlja ' + plural(r.dup, 'put', 'puta', 'puta') + ': uzet je poslednji red.' : '') + (r.rows.every(x => x.prikazi === 0) ? ' U fajlu nema prikaza: upisuje se 0.' : '') + (r.rows.every(x => x.pozicija == null) ? ' U fajlu nema pozicije: ostaje prazna.' : '')),
+      el('div', {style:'display:flex;gap:10px;flex-wrap:wrap;'}, [ok, cancel])]));
+  }
+
+  // krug: Profil+ / Osnovni (ima vlasnika) / bez vlasnika, u sredini procenat sa vlasnikom
+  function ownersDonut(o){
+    const plus = Number(o.owners_plus) || 0, basic = Number(o.owners_basic) || 0, owners = plus + basic;
+    let total = 0;
+    try{ total = typeof getAllPublicListings === 'function' ? getAllPublicListings().length : 0; }catch(e){}
+    total = Math.max(total, owners);
+    const none = total - owners;
+    const parts = [
+      {name:'Profil+ (aktivan)', n:plus, color:'#16A34A'},
+      {name:'Osnovni (ima vlasnika)', n:basic, color:'#2563EB'},
+      {name:'Bez vlasnika', n:none, color:'#CBD5E1'}
+    ];
+    const R = 15.9155, svg = sv('svg', {viewBox:'0 0 42 42', class:'ov-donut', role:'img', 'aria-label':'Raspodela ordinacija po vlasništvu'});
+    svg.appendChild(sv('circle', {cx:21, cy:21, r:R, fill:'none', stroke:'#EEF2F6', 'stroke-width':'6'}));
+    let acc = 0;
+    if(total > 0) parts.forEach(p => {
+      if(p.n <= 0) return;
+      const len = p.n / total * 100;
+      svg.appendChild(sv('circle', {cx:21, cy:21, r:R, fill:'none', stroke:p.color, 'stroke-width':'6', 'stroke-dasharray':len.toFixed(3) + ' ' + (100 - len).toFixed(3), 'stroke-dashoffset':(25 - acc).toFixed(3)}));
+      acc += len;
+    });
+    const share = total ? owners / total * 100 : 0;
+    const t1 = sv('text', {x:21, y:21.6, 'text-anchor':'middle', 'font-size':'7.2', 'font-weight':'800', fill:'#0B2545'}); t1.textContent = ovPct(share);
+    const t2 = sv('text', {x:21, y:27, 'text-anchor':'middle', 'font-size':'3.1', fill:'#5B6676'}); t2.textContent = 'sa vlasnikom';
+    svg.appendChild(t1); svg.appendChild(t2);
+    const legend = el('ul', {class:'ov-dl'}, parts.map(p => el('li', {}, [el('i', {style:'background:' + p.color}), el('span', {class:'ov-dn'}, p.name), el('b', {}, fmtN(p.n)), el('span', {class:'ov-dp'}, total ? ovPct(p.n / total * 100) : '')])));
+    return el('div', {class:'info-card ov-owners'}, [svg, el('div', {}, [legend, el('p', {class:'adm-hint', style:'margin:8px 0 0;'}, 'Ukupno ordinacija na sajtu: ' + fmtN(total) + '.')])]);
   }
 
   /* ----------------------------------------------------------- prijava admina */
