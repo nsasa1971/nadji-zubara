@@ -1,8 +1,8 @@
 /* Čitanje CSV-a iz Google Search Console-a (Performance, izvoz „Dijagram“) u pregledaču, za admin Pregled. Ništa se ne šalje
    dok admin ne potvrdi pregled uvoza. Ovaj fajl nema zavisnosti i radi i u Node-u (tools/test_gsc_parse.py).
    Prihvata: zaglavlja engleska (Date, Clicks, Impressions, CTR, Position) ili srpska, latinica i ćirilica (Datum/Датум, Klikovi/Кликови,
-   Prikazi/Приказивања, CTR, Pozicija/Позиција); razdvajač zarez, tačka-zarez ili tabulator; decimalni zarez ili tačka;
-   datum YYYY-MM-DD ili DD.MM.YYYY. Vraća {ok, rows:[{dan, klikovi, prikazi, pozicija}], from, to, dup} ili {ok:false, error}. */
+   Prikazi/Приказивања, CTR (sa ili bez znaka %, ne uvozi se), Pozicija/Позиција); kolone se nalaze po zaglavlju, ne po redosledu; bez Prikazi upisuje 0, bez Pozicije null; razdvajač zarez, tačka-zarez ili tabulator; decimalni zarez ili tačka;
+   datum YYYY-MM-DD ili DD.MM.YYYY (M/D/YYYY se odbija kao dvosmislen). Vraća {ok, rows:[{dan, klikovi, prikazi, pozicija}], from, to, dup} ili {ok:false, error}. */
 (function(root){
   'use strict';
   var MAX_ROWS = 5000;
@@ -87,18 +87,23 @@
     var cc = findCol(head, ['klik', 'click', '\u043a\u043b\u0438\u043a']);
     var ci = findCol(head, ['prikaz', 'impress', '\u043f\u0440\u0438\u043a\u0430\u0437']);
     var cp = findCol(head, ['pozicij', 'position', '\u043f\u043e\u0437\u0438\u0446']);
-    if(cd < 0 || cc < 0 || ci < 0){
-      return {ok: false, error: 'Nisu pronađene kolone Datum, Klikovi i Prikazi (Date, Clicks, Impressions). Izvezite „Dijagram“ iz Search Console-a (Performance).'};
+    if(cd < 0 || cc < 0){
+      return {ok: false, error: 'Nisu pronađene kolone Datum i Klikovi (Date, Clicks). Izvezite „Dijagram“ iz Search Console-a (Performance).'};
     }
     if(table.length - 1 > MAX_ROWS) return {ok: false, error: 'Fajl ima previše redova (najviše ' + MAX_ROWS + ').'};
     var byDay = {}, dup = 0;
     for(var i = 1; i < table.length; i++){
       var r = table[i], line = i + 1;
       var dan = parseDate(r[cd]);
-      if(!dan) return {ok: false, error: 'Red ' + line + ': datum „' + String(r[cd] == null ? '' : r[cd]).trim() + '“ nije u obliku GGGG-MM-DD ili DD.MM.GGGG.'};
+      if(!dan){
+        var raw = String(r[cd] == null ? '' : r[cd]).trim();
+        if(/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(raw)) return {ok: false, error: 'Red ' + line + ': datum „' + raw + '“ je dvosmislen (M/D/GGGG ili D/M/GGGG). Izvezite fajl sa datumom GGGG-MM-DD ili DD.MM.GGGG.'};
+        return {ok: false, error: 'Red ' + line + ': datum „' + raw + '“ nije u obliku GGGG-MM-DD ili DD.MM.GGGG.'};
+      }
       var kl = parseIntCell(r[cc] == null ? '' : r[cc]);
       if(kl == null) return {ok: false, error: 'Red ' + line + ': broj klikova „' + String(r[cc] == null ? '' : r[cc]).trim() + '“ nije ceo broj.'};
-      var pr = parseIntCell(r[ci] == null ? '' : r[ci]);
+      var pr = 0;
+      if(ci >= 0) pr = parseIntCell(r[ci] == null ? '' : r[ci]);
       if(pr == null) return {ok: false, error: 'Red ' + line + ': broj prikaza „' + String(r[ci] == null ? '' : r[ci]).trim() + '“ nije ceo broj.'};
       var po = null;
       if(cp >= 0){

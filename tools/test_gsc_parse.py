@@ -69,6 +69,28 @@ class ParseGsc(unittest.TestCase):
             self.assertFalse(r['ok'], text)
             self.assertTrue(r['error'])
 
+    def test_kolone_po_zaglavlju_a_ne_po_redosledu(self):
+        r = parse('Pozicija,Стопа учешћа,Приказивања,Кликови,Датум\n"11,5",3.5%,340,12,2026-12-17\n')
+        self.assertTrue(r['ok'], r)
+        self.assertEqual(r['rows'][0], {'dan': '2026-12-17', 'klikovi': 12, 'prikazi': 340, 'pozicija': 11.5})
+
+    def test_ctr_sa_znakom_procenta_ne_smeta(self):
+        r = parse('Datum;Klikovi;Prikazi;CTR;Pozicija\n17.12.2026.;12;340;3,5%;11,2\n')
+        self.assertTrue(r['ok'], r)
+        self.assertEqual(r['rows'][0], {'dan': '2026-12-17', 'klikovi': 12, 'prikazi': 340, 'pozicija': 11.2})
+
+    def test_bez_prikaza_upisuje_nulu_a_bez_pozicije_null(self):
+        r = parse('Date,Clicks\n2026-12-17,4\n')
+        self.assertTrue(r['ok'], r)
+        self.assertEqual(r['rows'][0], {'dan': '2026-12-17', 'klikovi': 4, 'prikazi': 0, 'pozicija': None})
+
+    def test_dvosmislen_datum_daje_jasnu_gresku(self):
+        for d in ['12/17/2026', '1/2/2026', '03/04/2026']:
+            r = parse('Date,Clicks,Impressions\n%s,1,2\n' % d)
+            self.assertFalse(r['ok'], d)
+            self.assertIn('dvosmislen', r['error'])
+            self.assertIn('Red 2', r['error'])
+
     def test_poruka_sadrzi_red(self):
         r = parse('Date,Clicks,Impressions\n2026-12-17,1,2\n2026-12-18,x,2\n')
         self.assertFalse(r['ok'])

@@ -1651,7 +1651,7 @@
     refreshTimer = setInterval(() => { if(document.visibilityState === 'visible' && adminShown) loadCounts(); }, 60000);
     document.addEventListener('visibilitychange', () => {
       if(document.visibilityState !== 'visible' || !adminShown) return;
-      if(tab === 'overview') render(); else loadCounts();   // Pregled se iscrtava iznova (brojke i grafikon); ostali tabovi osvežavaju samo značke
+      if(tab === 'overview'){ if(!(ovImp && ovImp.picking)) render(); } else loadCounts();   // dok je izbor fajla otvoren ne iscrtava se ništa; uvoz (polje, pregled, poruka) preživljava svako iscrtavanje   // Pregled se iscrtava iznova (brojke i grafikon); ostali tabovi osvežavaju samo značke
     });
   }
 
@@ -1862,51 +1862,81 @@
     return box;
   }
 
-  // ručni uvoz Google podataka (CSV iz Search Console-a): čita se u pregledaču, šalje tek posle potvrde pregleda
+  // ručni uvoz Google podataka (CSV iz Search Console-a): čita se u pregledaču, šalje tek posle potvrde pregleda.
+  // Ceo deo za uvoz (polje za fajl, pregled, poruka) pravi se JEDNOM i čuva van sadržaja koji se iscrtava iznova: kad se Pregled osveži
+  // (povratak u aplikaciju posle izbora fajla na telefonu), isti čvor se samo ponovo ubaci, pa izabrani fajl, pregled i poruka ne nestaju.
+  let ovImp = null;
+  const ovImpBusy = () => !!ovImp && (ovImp.picking || ovImp.parsing || !!ovImp.pre.firstChild);
+  function ovImpReset(){ if(!ovImp) return; ovImp.pre.textContent = ''; ovImp.msg.textContent = ''; ovImp.msg.style.color = ''; ovImp.parsing = false; }
+  function ovImpMsg(text, bad){ ovImp.msg.style.color = bad ? 'var(--closed)' : ''; ovImp.msg.textContent = text; }
+  function readText(f){
+    if(typeof f.text === 'function') return f.text();
+    return new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result || '')); fr.onerror = () => rej(fr.error); fr.readAsText(f); });
+  }
   function gscImportBox(gsc){
-    const box = el('div', {class:'info-card ov-import'});
-    const file = el('input', {type:'file', accept:'.csv,text/csv,text/plain', class:'ov-file', 'aria-label':'CSV fajl iz Search Console-a'});
-    const pick = el('button', {type:'button', class:'btn btn-outline-navy btn-sm'}, 'Uvezi Google podatke');
-    const msg = el('p', {class:'adm-hint', role:'status', style:'margin:8px 0 0;'});
-    const pre = el('div', {class:'ov-pre'});
-    pick.addEventListener('click', () => file.click());
-    file.addEventListener('change', async () => {
-      pre.textContent = ''; msg.textContent = ''; msg.style.color = '';
-      const f = file.files && file.files[0]; file.value = '';
-      if(!f) return;
-      if(f.size > 2 * 1024 * 1024){ msg.style.color = 'var(--closed)'; msg.textContent = 'Fajl je prevelik (najviše 2 MB).'; return; }
-      let text = '';
-      try{ text = await f.text(); }catch(e){ msg.style.color = 'var(--closed)'; msg.textContent = 'Fajl se ne može pročitati.'; return; }
-      const r = window.GscParse ? window.GscParse.parseGsc(text) : {ok:false, error:'Čitač fajla nije učitan. Osvežite stranicu.'};
-      if(!r.ok){ msg.style.color = 'var(--closed)'; msg.textContent = r.error; return; }
-      const sum = r.rows.reduce((a, x) => a + x.klikovi, 0);
-      const ok = el('button', {type:'button', class:'btn btn-primary btn-sm'}, 'Potvrdi uvoz');
-      const cancel = el('button', {type:'button', class:'btn btn-outline-navy btn-sm'}, 'Otkaži');
-      cancel.addEventListener('click', () => { pre.textContent = ''; msg.textContent = ''; });
-      ok.addEventListener('click', async () => {
-        ok.disabled = true; cancel.disabled = true; msg.style.color = ''; msg.textContent = 'Uvozim…';
-        let done = 0;
-        for(let i = 0; i < r.rows.length; i += 1000){
-          const res = await sb.rpc('admin_import_gsc', {p_rows: r.rows.slice(i, i + 1000)});
-          if(res.error){
-            ok.disabled = false; cancel.disabled = false; msg.style.color = 'var(--closed)';
-            msg.textContent = isMissingFn(res.error) ? 'Uvoz čeka migraciju 180.' : /not_admin/.test(res.error.message || '') ? 'Nemate pravo na uvoz.' : /invalid_row/.test(res.error.message || '') ? 'Neki red u fajlu nije ispravan, pa ništa nije uvezeno iz tog dela.' : 'Uvoz nije uspeo. Pokušajte ponovo.';
-            return;
-          }
-          done += Number(res.data) || 0;
-        }
-        flash = {text:'Uvezeno: ' + plural(done, 'dan', 'dana', 'dana') + ' Google podataka (' + ovDMY(r.from) + ' do ' + ovDMY(r.to) + ').', ok:true};
-        render();
+    if(!ovImp){
+      const box = el('div', {class:'info-card ov-import'});
+      const file = el('input', {type:'file', accept:'.csv,text/csv,text/plain,application/vnd.ms-excel,text/comma-separated-values', class:'ov-file', 'aria-label':'CSV fajl iz Search Console-a'});
+      const pick = el('button', {type:'button', class:'btn btn-outline-navy btn-sm'}, 'Uvezi Google podatke');
+      const hint = el('span', {class:'adm-hint', style:'margin:0;'});
+      const msg = el('p', {class:'adm-hint', role:'status', style:'margin:8px 0 0;'});
+      const pre = el('div', {class:'ov-pre'});
+      ovImp = {box, file, hint, msg, pre, picking:false, parsing:false, timer:0};
+      const donePicking = () => { ovImp.picking = false; clearTimeout(ovImp.timer); };
+      pick.addEventListener('click', () => {
+        ovImp.picking = true; clearTimeout(ovImp.timer); ovImp.timer = setTimeout(donePicking, 60000);   // sigurnosni rok ako se izbor otkaže bez događaja
+        file.click();
       });
-      pre.appendChild(el('div', {class:'ov-prebox'}, [
-        el('p', {style:'margin:0 0 4px;font-weight:700;color:var(--navy);'}, 'Pregled uvoza'),
-        el('p', {style:'margin:0 0 4px;'}, plural(r.rows.length, 'dan', 'dana', 'dana') + ' (od ' + ovDMY(r.from) + ' do ' + ovDMY(r.to) + '), ukupno ' + fmtN(sum) + ' klikova.'),
-        el('p', {class:'adm-hint', style:'margin:0 0 10px;'}, 'Dani koji već postoje biće zamenjeni novim vrednostima.' + (r.dup ? ' Datum se ponavlja ' + plural(r.dup, 'put', 'puta', 'puta') + ': uzet je poslednji red.' : '')),
-        el('div', {style:'display:flex;gap:10px;flex-wrap:wrap;'}, [ok, cancel])]));
+      file.addEventListener('cancel', donePicking);
+      // obrada počinje odmah, u samom change događaju, pre ikakvog osvežavanja; rezultat ide u čvorove koji se ne iscrtavaju iznova
+      file.addEventListener('change', () => {
+        donePicking();
+        const f = file.files && file.files[0];
+        ovImpReset();
+        if(!f){ ovImpMsg('Fajl nije izabran.', true); return; }
+        ovImp.parsing = true; ovImpMsg('Čitam fajl…');
+        handleGscFile(f).catch(e => { ovImpMsg('Fajl se ne može obraditi: ' + ((e && e.message) || 'nepoznata greška') + '. Pokušajte ponovo.', true); }).then(() => { ovImp.parsing = false; });
+        try{ file.value = ''; }catch(e){}   // dozvoljava ponovni izbor istog fajla; File objekat je već uzet
+      });
+      box.appendChild(el('div', {class:'ov-import-row'}, [pick, hint]));
+      box.appendChild(file); box.appendChild(pre); box.appendChild(msg);
+    }
+    ovImp.hint.textContent = gsc.length ? 'Poslednji dan u bazi: ' + ovDMY(gsc[gsc.length - 1].dan) : 'Izvezite „Dijagram“ iz Search Console-a (Performance) i uvezite ga ovde.';
+    return ovImp.box;
+  }
+  async function handleGscFile(f){
+    if(f.size > 2 * 1024 * 1024){ ovImpMsg('Fajl je prevelik (najviše 2 MB).', true); return; }
+    let text = '';
+    try{ text = await readText(f); }catch(e){ ovImpMsg('Fajl se ne može pročitati.', true); return; }
+    const r = window.GscParse ? window.GscParse.parseGsc(text) : {ok:false, error:'Čitač fajla nije učitan. Osvežite stranicu.'};
+    if(!r.ok){ ovImpMsg(r.error || 'Fajl nije u očekivanom obliku.', true); return; }
+    const sum = r.rows.reduce((a, x) => a + x.klikovi, 0);
+    const ok = el('button', {type:'button', class:'btn btn-primary btn-sm'}, 'Potvrdi uvoz');
+    const cancel = el('button', {type:'button', class:'btn btn-outline-navy btn-sm'}, 'Otkaži');
+    cancel.addEventListener('click', () => ovImpReset());
+    ok.addEventListener('click', async () => {
+      ok.disabled = true; cancel.disabled = true; ovImpMsg('Uvozim…');
+      let done = 0;
+      for(let i = 0; i < r.rows.length; i += 1000){
+        const res = await sb.rpc('admin_import_gsc', {p_rows: r.rows.slice(i, i + 1000)});
+        if(res.error){
+          ok.disabled = false; cancel.disabled = false;
+          ovImpMsg(isMissingFn(res.error) ? 'Uvoz čeka migraciju 180.' : /not_admin/.test(res.error.message || '') ? 'Nemate pravo na uvoz.' : /invalid_row/.test(res.error.message || '') ? 'Neki red u fajlu nije ispravan, pa ništa nije uvezeno iz tog dela.' : 'Uvoz nije uspeo. Pokušajte ponovo.', true);
+          return;
+        }
+        done += Number(res.data) || 0;
+      }
+      ovImpReset();
+      flash = {text:'Uvezeno: ' + plural(done, 'dan', 'dana', 'dana') + ' Google podataka (' + ovDMY(r.from) + ' do ' + ovDMY(r.to) + ').', ok:true};
+      render();
     });
-    box.appendChild(el('div', {class:'ov-import-row'}, [pick, el('span', {class:'adm-hint', style:'margin:0;'}, gsc.length ? 'Poslednji dan u bazi: ' + ovDMY(gsc[gsc.length - 1].dan) : 'Izvezite „Dijagram“ iz Search Console-a (Performance) i uvezite ga ovde.')]));
-    box.appendChild(file); box.appendChild(pre); box.appendChild(msg);
-    return box;
+    ovImp.pre.textContent = '';
+    ovImp.msg.textContent = '';
+    ovImp.pre.appendChild(el('div', {class:'ov-prebox'}, [
+      el('p', {style:'margin:0 0 4px;font-weight:700;color:var(--navy);'}, 'Pregled uvoza'),
+      el('p', {style:'margin:0 0 4px;'}, plural(r.rows.length, 'dan', 'dana', 'dana') + ' (od ' + ovDMY(r.from) + ' do ' + ovDMY(r.to) + '), ukupno ' + fmtN(sum) + ' klikova.'),
+      el('p', {class:'adm-hint', style:'margin:0 0 10px;'}, 'Dani koji već postoje biće zamenjeni novim vrednostima.' + (r.dup ? ' Datum se ponavlja ' + plural(r.dup, 'put', 'puta', 'puta') + ': uzet je poslednji red.' : '') + (r.rows.every(x => x.prikazi === 0) ? ' U fajlu nema prikaza: upisuje se 0.' : '') + (r.rows.every(x => x.pozicija == null) ? ' U fajlu nema pozicije: ostaje prazna.' : '')),
+      el('div', {style:'display:flex;gap:10px;flex-wrap:wrap;'}, [ok, cancel])]));
   }
 
   // krug: Profil+ / Osnovni (ima vlasnika) / bez vlasnika, u sredini procenat sa vlasnikom
