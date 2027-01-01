@@ -403,7 +403,8 @@ def chrome():
         rel = re.compile(r'\b(href|src)="(?!https?:|//|#|/|mailto:|tel:|data:)([^"]+)"')
         head = rel.sub(lambda m: f'{m.group(1)}="/{m.group(2)}"', head).replace(' class="active"', '')
         foot = rel.sub(lambda m: f'{m.group(1)}="/{m.group(2)}"', foot)
-        foot = foot.replace('<span data-year></span>', str(datetime.date.today().year))
+        # Godina se NE upisuje u statične stranice (inače se na Novu godinu menja svih ~2.700 fajlova): ostaje <span data-year></span>,
+        # a js/main.js upisuje tekuću godinu u pregledaču. Bez JavaScript-a piše samo "©  Nađi Zubara".
         _CHROME = (head, foot)
     return _CHROME
 
